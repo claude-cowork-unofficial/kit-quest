@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../windows/src/Canvas.cs;../../windows/src/Assets.cs;../../windows/src/Audio.cs;../../windows/src/Game.cs;../../windows/src/Level.cs;../../windows/src/Scenes.cs;../../windows/src/LevelData.cs;Replay.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,41 @@
+KIT QUEST - a 16-bit platform adventure
+=======================================
+
+Help Kit the fox cross 4 worlds (16 levels): Green Meadows, Sunscorch Dunes,
+Frostpeak and Molten Depths. Each world ends in a castle with a boss.
+
+START THE GAME (Linux)
+----------------------
+Open a terminal in this folder and paste:
+
+chmod +x KitQuest-linux && ./KitQuest-linux
+
+If that prints an error that mentions GLIBC, paste this instead:
+
+chmod +x PLAY_LINUX.sh && ./PLAY_LINUX.sh
+
+CONTROLS (keyboard)
+-------------------
+Move ............ Left / Right arrows
+Jump ............ Z, Space or Up arrow (hold longer = jump higher)
+Run / throw fire  Hold X
+Crouch .......... Down arrow (when big)
+Pause ........... Enter or Esc
+Menus ........... Arrows to choose, Z or Enter to select, X or Esc to go back
+Fullscreen ...... F11
+Sound on/off .... M  (the game always starts muted)
+
+HOW TO PLAY
+- Jump on enemies to beat them. Spiky hedgehogs and purple plants can't be
+  jumped on, so jump over them or use fire.
+- Hit gold star blocks from below for gems and power-ups.
+- Berry = grow big. Fire flower = throw fireballs with X. Star = invincible.
+  Green leaf = extra life. 100 gems = extra life.
+- Jump on a snail to make it hide, then touch the shell to kick it.
+- Touch the green checkpoint flag halfway through a level to restart there.
+- Reach the flag pole at the end. Higher grab = more points.
+- Castle bosses: jump on their head (or hit them with 4 fireballs) to hurt them.
+  Touch the glowing orb after the boss falls.
+
+Progress saves automatically. Level Select lets you replay any level you have
+reached. Save file: ~/.config/kitquest/save.json
