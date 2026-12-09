@@ -33,6 +33,9 @@ html = open(os.path.join(WEB, "shell.html")).read()
 html = html.replace("/*DATA*/", data, 1)
 html = html.replace("/*GAME*/", open(os.path.join(WEB, "game.js")).read(), 1)
 html = html.replace("/*AUDIO*/", open(os.path.join(WEB, "audio.js")).read(), 1)
-out = os.path.join(WEB, "WoofQuest.html")
-open(out, "w").write(html)
-print("wrote", out, len(html) // 1024, "KB,", len(assets), "assets")
+for name, extra, title in (("WoofQuest.html", "", "Woof Quest"),
+                           ("invincible.html", "const KQ_INVINCIBLE = true;", "Woof Quest - Invincible")):
+    page = html.replace("<title>Woof Quest</title>", "<title>%s</title>" % title, 1).replace("/*INV*/", extra, 1)
+    out = os.path.join(WEB, name)
+    open(out, "w").write(page)
+    print("wrote", out, len(page) // 1024, "KB,", len(assets), "assets")

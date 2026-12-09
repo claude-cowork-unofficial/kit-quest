@@ -52,7 +52,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: web
-          path: web/WoofQuest.html
+          path: |
+            web/WoofQuest.html
+            web/invincible.html
 
   release:
     name: Publish "latest" release
@@ -65,7 +67,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete latest --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
-          gh release create latest windows/WoofQuest.exe web/WoofQuest.html \
+          gh release create latest windows/WoofQuest.exe web/WoofQuest.html web/invincible.html \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Woof Quest (latest build)" \
-            --notes "Built automatically from the newest code. Windows: download WoofQuest.exe and double-click it. Linux, Mac or any computer: download WoofQuest.html and open it in a web browser."
+            --notes "Built automatically from the newest code. Windows: download WoofQuest.exe and double-click it. Linux, Mac or any computer: download WoofQuest.html and open it in a web browser. invincible.html is the same game where Woof cannot be hurt or fall."

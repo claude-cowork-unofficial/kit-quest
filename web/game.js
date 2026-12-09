@@ -4,6 +4,8 @@
 const KQ = (function () {
   const W = 384, H = 216, TILE = 16, ROWS = 15;
   let LD = null; // level data (set by init)
+  // invincible edition: nothing can hurt Woof and there is an invisible floor under every pit
+  const INV = typeof KQ_INVINCIBLE !== "undefined" && KQ_INVINCIBLE === true;
   const FD = (a) => Math.floor(a / TILE);
   const idiv = (a, b) => Math.trunc(a / b);
   const copySign = (m, s) => (s < 0 || (s === 0 && 1 / s < 0)) ? -Math.abs(m) : Math.abs(m);
@@ -328,6 +330,7 @@ const KQ = (function () {
       if (this.onGround) { this.coyote = 8; this.combo = 0; } else if (this.coyote > 0) this.coyote--;
       if (this.jumpBuf !== 0 && this.coyote !== 0) {
         this.vy = -(5.1 + Math.abs(this.vx) * 0.32);
+        if (INV && this.onNet) this.vy = -9.5;   // super jump out of any pit
         this.jumping = true; this.jumpBuf = 0; this.coyote = 0;
         Audio.sfx(this.form === 0 ? "jump" : "bigjump");
       }
@@ -346,6 +349,12 @@ const KQ = (function () {
       if (b) { g.bumpTile(b[0], b[1], this); this.jumping = false; }
       if (this.hitWall) this.vx = 0;
       g.ridePlatforms(this);
+      if (INV) {
+        const under = g.lv.tile(FD(this.x + this.w / 2), ROWS - 1) === "~";
+        const floorY = under ? 13 * TILE + 4 : ROWS * TILE;
+        this.onNet = false;
+        if (this.y + this.h >= floorY) { this.y = floorY - this.h; this.vy = 0; this.onGround = true; this.jumping = false; this.onNet = true; }
+      }
       const tx0 = FD(this.x), tx1 = FD(this.x + this.w - 1), tyb = FD(this.y + this.h + 1);
       for (const tx of [tx0, tx1]) {
         if (g.lv.tile(tx, tyb) === "^" && this.onGround) g.hurtPlayer();
@@ -834,12 +843,14 @@ const KQ = (function () {
       } else Audio.sfx("bump");
     }
     hurtPlayer() {
+      if (INV) return;
       const p = this.player;
       if (p.inv > 0 || p.star > 0 || p.dead || p.hasGoal) return;
       if (p.form > 0) { p.setForm(p.form === 2 ? p.form - 1 : 0); p.inv = 120; p.growT = 30; Audio.sfx("shrink"); }
       else this.killPlayer();
     }
     killPlayer() {
+      if (INV) return;
       const p = this.player;
       if (p.dead) return;
       p.dead = true; p.deadT = 0; p.vy = -5.5; p.form = 0;
@@ -1110,6 +1121,7 @@ const KQ = (function () {
       c.text("x" + String(s.gems).padStart(2, "0"), 84, 3, 13, rgb(180, 240, 255));
       c.text(String(s.score).padStart(7, "0"), 150, 3, 13, WHITE);
       c.text("WORLD " + (this.world + 1) + "-" + (this.num + 1), 236, 3, 13, WHITE);
+      if (INV) c.text("INVINCIBLE", W - 6, 3, 13, rgb(255, 230, 90), "right");
     }
     drawPause(c) {
       c.rectAlpha(0, 0, W, H, rgb(0, 0, 0), 150);
@@ -1125,11 +1137,11 @@ const KQ = (function () {
   const SaveData = {
     load() {
       const s = { unlocked: 1, music: 6, sfx: 8, fullscreen: false, cleared: [] };
-      try { const d = JSON.parse(localStorage.getItem("woofquest-save") || "{}"); Object.assign(s, d); } catch (e) {}
+      try { const d = JSON.parse(localStorage.getItem(INV ? "woofquest-invincible-save" : "woofquest-save") || "{}"); Object.assign(s, d); } catch (e) {}
       s.unlocked = Math.max(1, Math.min(16, s.unlocked | 0));
       return s;
     },
-    write(s) { try { localStorage.setItem("woofquest-save", JSON.stringify(s)); } catch (e) {} },
+    write(s) { try { localStorage.setItem(INV ? "woofquest-invincible-save" : "woofquest-save", JSON.stringify(s)); } catch (e) {} },
   };
 
   // ------------------------------------------------------------------ scenes
@@ -1207,7 +1219,7 @@ const KQ = (function () {
     draw(c) {
       this.app.scenicBg(c, this.t, 0);
       c.bigText("WOOF QUEST", W / 2, 40 + Math.trunc(Math.sin(this.t * 0.05) * 3), 56, rgb(255, 196, 70), 3);
-      c.text("A 32-BIT PLATFORM ADVENTURE", W / 2, 64, 13, WHITE, "center");
+      c.text(INV ? "INVINCIBLE EDITION" : "A 32-BIT PLATFORM ADVENTURE", W / 2, 64, 13, WHITE, "center");
       c.blit(Assets.kit("big", WALKF[idiv(this.t, 8) % 4], false).scaled(2), 40, H - 32 - 48);
       c.blit(Assets.get("walker_0_" + (idiv(this.t, 10) % 2)).scaled(2), W - 72, H - 32 - 32);
       this.drawMenu(c, 90);
