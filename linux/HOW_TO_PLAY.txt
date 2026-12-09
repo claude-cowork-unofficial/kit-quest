@@ -1,4 +1,4 @@
-KIT QUEST - a 16-bit platform adventure
+WOOF QUEST - a platform adventure
 =======================================
 
 Help Kit the fox cross 4 worlds (16 levels): Green Meadows, Sunscorch Dunes,

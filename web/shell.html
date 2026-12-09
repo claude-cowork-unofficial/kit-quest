@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kit Quest</title>
+<title>Woof Quest</title>
 <style>
   html, body { margin: 0; height: 100%; background: #0e0a16; overflow: hidden; }
   body { display: flex; align-items: center; justify-content: center; }
@@ -12,7 +12,7 @@
 </style>
 </head>
 <body>
-<canvas id="screen" width="384" height="216" tabindex="0"></canvas>
+<canvas id="screen" width="768" height="432" tabindex="0"></canvas>
 <div id="help">Arrows move - Z jump - X run - Enter pause - M sound - F11 fullscreen</div>
 <script>/*DATA*/</script>
 <script>/*GAME*/</script>
@@ -21,7 +21,7 @@
 "use strict";
 (function () {
   const cv = document.getElementById("screen"), g2 = cv.getContext("2d");
-  const img = g2.createImageData(KQ.W, KQ.H);
+  const img = g2.createImageData(KQ.W * KQ.S, KQ.H * KQ.S);
   const px = new Uint32Array(img.data.buffer);
   const canvas = new KQ.Canvas(KQ.W, KQ.H, px);
   KQ.init(KQ_DATA.level);
@@ -48,7 +48,7 @@
   });
 
   function fit() {
-    const k = Math.max(1, Math.floor(Math.min(window.innerWidth / KQ.W, (window.innerHeight - 24) / KQ.H) * 4) / 4);
+    const k = Math.max(1, Math.min(window.innerWidth / KQ.W, (window.innerHeight - 24) / KQ.H));
     cv.style.width = Math.floor(KQ.W * k) + "px"; cv.style.height = Math.floor(KQ.H * k) + "px";
   }
   window.addEventListener("resize", fit); fit();

@@ -1,7 +1,10 @@
-bin/
-obj/
-out/
-dist/
-build/
 *.spec
 __pycache__/
+bin/
+build/
+dist/
+obj/
+out/
+web/leveldata.json
+windows/bin/
+windows/obj/

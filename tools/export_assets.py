@@ -1,58 +1,57 @@
-"""Regenerates windows/assets/*.png and windows/src/LevelData.cs from the Python version.
-Run after changing linux/kq/levels.py, sprites.py or gfx.py:  python3 tools/export_assets.py"""
+"""Regenerates windows/assets/*.png (2x high-detail art) and windows/src/LevelData.cs from the Python version.
+Run after changing linux/kq/levels.py, sprites.py or tools/hd_art.py:  python3 tools/export_assets.py"""
 import os, sys, json
 os.environ["SDL_VIDEODRIVER"]="dummy"; os.environ["SDL_AUDIODRIVER"]="dummy"
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0,os.path.join(ROOT,"linux"))
+sys.path.insert(0,os.path.join(ROOT,"linux")); sys.path.insert(0,os.path.join(ROOT,"tools"))
 import pygame
 pygame.init(); pygame.display.set_mode((10,10))
 from kq import sprites as S, gfx
 from kq.levels import build_level
+import hd_art as HD
 A=os.path.join(ROOT,"windows","assets")+os.sep
+for f in os.listdir(A):
+    if f.endswith(".png"): os.remove(A+f)
 def save(surf,name):
     pygame.image.save(surf, A+name+".png")
+def sprite(surf,name):
+    save(HD.hd_sprite(surf),name)
 for form in ("small","big"):
     for fr in ("stand","walk1","walk2","walk3","jump"):
         for fire in (0,1):
-            save(S.kit(form,fr,bool(fire)),f"kit_{form}_{fr}_{fire}")
-save(S.kit_dead(),"kit_dead")
+            sprite(S.kit(form,fr,bool(fire)),f"kit_{form}_{fr}_{fire}")
+sprite(S.kit_dead(),"kit_dead")
+import hd_dog
+for name,surf in hd_dog.all_frames().items(): save(surf,name)   # the hero is drawn natively at 2x
 for t in range(4):
-    for f in range(2): save(S.walker(t,f),f"walker_{t}_{f}")
-    save(S.walker_flat(t),f"walkerflat_{t}")
+    for f in range(2): sprite(S.walker(t,f),f"walker_{t}_{f}")
+    sprite(S.walker_flat(t),f"walkerflat_{t}")
 for f in range(2):
-    save(S.snail(f),f"snail_{f}"); save(S.flyer(f),f"flyer_{f}"); save(S.spiky(f),f"spiky_{f}"); save(S.plant(f),f"plant_{f}")
-save(S.shell(),"shell")
-for k in ("berry","flower","star","leaf"): save(S.item(k),f"item_{k}")
-for i in range(4): save(S.gem(i),f"gem_{i}")
-for w in range(4): save(S.boss(w),f"boss_{w}")
-save(S.crusher(),"crusher")
+    sprite(S.snail(f),f"snail_{f}"); sprite(S.flyer(f),f"flyer_{f}"); sprite(S.spiky(f),f"spiky_{f}"); sprite(S.plant(f),f"plant_{f}")
+sprite(S.shell(),"shell")
+for k in ("berry","flower","star","leaf"): sprite(S.item(k),f"item_{k}")
+for i in range(4): sprite(S.gem(i),f"gem_{i}")
+for w in range(4): sprite(S.boss(w),f"boss_{w}")
+sprite(S.crusher(),"crusher")
 tile_names=None
 for th in range(4):
     for castle in (0,1):
-        T=gfx.make_tiles(th,bool(castle))
+        T=HD.make_tiles(th,castle,gfx.THEMES,gfx.CASTLE)
         tile_names=sorted(T.keys())
         for k,v in T.items(): save(v,f"tile_{th}_{castle}_{k}")
 bginfo={}
 for th in range(4):
-    bg=gfx.Background(th,False)
-    save(bg.sky,f"bg_{th}_sky")
-    bginfo[th]=[]
-    for i,(surf,fct,y) in enumerate(bg.layers):
-        save(surf,f"bg_{th}_l{i}"); bginfo[th].append(fct)
-bg=gfx.Background(0,True)
-for i,(surf,fct,y) in enumerate(bg.layers):
-    save(surf,f"bg_c_l{i}"); bginfo["c"]=[fct]
-# fonts
+    sky,layers=HD.backgrounds(th,False,gfx.THEMES)
+    save(sky,f"bg_{th}_sky")
+    bginfo[th]=[f for (_,f,_) in gfx.Background(th,False).layers]
+    assert len(layers)==len(bginfo[th])
+    for i,surf in enumerate(layers): save(surf,f"bg_{th}_l{i}")
+_,layers=HD.backgrounds(0,True,gfx.THEMES)
+for i,surf in enumerate(layers): save(surf,f"bg_c_l{i}")
+bginfo["c"]=[f for (_,f,_) in gfx.Background(0,True).layers]
 fonts={}
-for size in (11,13,16):
-    f=pygame.font.Font(None,size)
-    widths=[]; imgs=[]
-    for c in range(32,127):
-        img=f.render(chr(c),False,(255,255,255)); imgs.append(img); widths.append(img.get_width())
-    h=max(i.get_height() for i in imgs)
-    sheet=pygame.Surface((sum(widths),h),pygame.SRCALPHA)
-    x=0
-    for img in imgs: sheet.blit(img,(x,0)); x+=img.get_width()
+for size in (11,13,16,28,30,32,34,36,40,48,56):
+    sheet,widths,h=HD.font_sheet(size)
     save(sheet,f"font_{size}")
     fonts[size]=(widths,h)
 # level data
@@ -80,6 +79,9 @@ out.append("  };")
 for size,(widths,h) in fonts.items():
     out.append(f"  public static readonly int[] FontW{size} = new int[] {{{','.join(map(str,widths))}}};")
     out.append(f"  public const int FontH{size} = {h};")
+out.append("  public static readonly int[] FontSizes = new int[] {"+",".join(str(k) for k in fonts)+"};")
+out.append("  public static int[] FontW(int s) { switch (s) { "+" ".join(f"case {k}: return FontW{k};" for k in fonts)+" default: return FontW16; } }")
+out.append("  public static int FontH(int s) { switch (s) { "+" ".join(f"case {k}: return FontH{k};" for k in fonts)+" default: return FontH16; } }")
 out.append("  public static readonly string[] TileNames = new string[] {"+",".join('"%s"'%t for t in tile_names)+"};")
 out.append("}}")
 open(os.path.join(ROOT,"windows","src","LevelData.cs"),"w").write("\n".join(out))

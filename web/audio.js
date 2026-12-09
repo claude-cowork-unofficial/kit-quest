@@ -1,4 +1,4 @@
-// Kit Quest - WebAudio chiptune synth (same recipes as the desktop versions).
+// Woof Quest - WebAudio chiptune synth (same recipes as the desktop versions).
 "use strict";
 const KQAudio = (function () {
   const RATE = 22050;

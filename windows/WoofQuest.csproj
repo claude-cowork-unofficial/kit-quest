@@ -3,17 +3,17 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>KitQuest</AssemblyName>
+    <AssemblyName>WoofQuest</AssemblyName>
     <RootNamespace>KitQuest</RootNamespace>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>KitQuest.ico</ApplicationIcon>
+    <ApplicationIcon>WoofQuest.ico</ApplicationIcon>
     <DebugType>none</DebugType>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-    <Product>Kit Quest</Product>
-    <AssemblyTitle>Kit Quest</AssemblyTitle>
+    <Product>Woof Quest</Product>
+    <AssemblyTitle>Woof Quest</AssemblyTitle>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="src\*.cs" />

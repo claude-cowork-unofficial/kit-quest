@@ -1,4 +1,4 @@
-"""Constants for Kit Quest."""
+"""Constants for Woof Quest."""
 import os
 import json
 
@@ -6,7 +6,7 @@ W, H = 384, 216
 FPS = 60
 TILE = 16
 ROWS = 15
-TITLE = "Kit Quest"
+TITLE = "Woof Quest"
 
 SAVE_DIR = os.path.join(os.path.expanduser("~"), ".config", "kitquest")
 SAVE_PATH = os.path.join(SAVE_DIR, "save.json")

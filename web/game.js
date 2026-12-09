@@ -1,4 +1,4 @@
-// Kit Quest - browser version. Game logic is shared with the Windows (C#) and Linux (Python) versions
+// Woof Quest - browser version. Game logic is shared with the Windows (C#) and Linux (Python) versions
 // and must stay frame-for-frame identical: tools/replay-test checks the recorded bot runs against it.
 "use strict";
 const KQ = (function () {
@@ -14,23 +14,27 @@ const KQ = (function () {
   const A = (c) => c >>> 24;
   const OUT = rgb(36, 22, 34), WHITE = rgb(255, 255, 255), UIOUT = rgb(24, 16, 32);
 
+  // Art is stored at S times the game's resolution (32-bit style detail); game logic stays in 16 px tiles.
+  const S = 2;
   class Sprite {
-    constructor(w, h, px) { this.w = w; this.h = h; this.px = px || new Uint32Array(w * h); this._c = {}; }
+    // hw/hh: real pixel size; w/h: size in game units
+    constructor(hw, hh, px) { this.hw = hw; this.hh = hh; this.w = hw / S; this.h = hh / S; this.px = px || new Uint32Array(hw * hh); this._c = {}; }
+    pixel(x, y) { return this.px[(y * S) * this.hw + x * S]; }
     flipped() {
       if (this._c.f) return this._c.f;
-      const s = new Sprite(this.w, this.h);
-      for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) s.px[y * this.w + x] = this.px[y * this.w + (this.w - 1 - x)];
+      const s = new Sprite(this.hw, this.hh), w = this.hw;
+      for (let y = 0; y < this.hh; y++) for (let x = 0; x < w; x++) s.px[y * w + x] = this.px[y * w + (w - 1 - x)];
       return (this._c.f = s);
     }
     flippedV() {
       if (this._c.v) return this._c.v;
-      const s = new Sprite(this.w, this.h);
-      for (let y = 0; y < this.h; y++) s.px.set(this.px.subarray((this.h - 1 - y) * this.w, (this.h - y) * this.w), y * this.w);
+      const s = new Sprite(this.hw, this.hh), w = this.hw;
+      for (let y = 0; y < this.hh; y++) s.px.set(this.px.subarray((this.hh - 1 - y) * w, (this.hh - y) * w), y * w);
       return (this._c.v = s);
     }
     white() {
       if (this._c.w) return this._c.w;
-      const s = new Sprite(this.w, this.h);
+      const s = new Sprite(this.hw, this.hh);
       for (let i = 0; i < this.px.length; i++) s.px[i] = A(this.px[i]) > 0 ? 0xFFFFFFFF : 0;
       return (this._c.w = s);
     }
@@ -38,8 +42,8 @@ const KQ = (function () {
       if (k <= 1) return this;
       const key = "s" + k;
       if (this._c[key]) return this._c[key];
-      const s = new Sprite(this.w * k, this.h * k);
-      for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) s.px[y * s.w + x] = this.px[((y / k) | 0) * this.w + ((x / k) | 0)];
+      const s = new Sprite(this.hw * k, this.hh * k);
+      for (let y = 0; y < s.hh; y++) for (let x = 0; x < s.hw; x++) s.px[y * s.hw + x] = this.px[((y / k) | 0) * this.hw + ((x / k) | 0)];
       return (this._c[key] = s);
     }
   }
@@ -60,66 +64,78 @@ const KQ = (function () {
   };
 
   // ------------------------------------------------------------------ canvas
+  // All drawing calls take game coordinates; the pixel buffer is S times larger.
+  const P = (v) => Math.floor(v * S);
   class Canvas {
-    constructor(w, h, px) { this.w = w; this.h = h; this.px = px || new Uint32Array(w * h); }
+    constructor(w, h, px) { this.w = w; this.h = h; this.hw = w * S; this.hh = h * S; this.px = px || new Uint32Array(this.hw * this.hh); this.tc = new Map(); }
     clear(c) { this.px.fill(c); }
-    set(x, y, c) { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.px[y * this.w + x] = c; }
+    set(x, y, c) { this.rect(Math.floor(x), Math.floor(y), 1, 1, c); }
     blit(s, dx, dy, sx = 0, sy = 0, sw = s.w, sh = s.h) {
       if (!s) return;
-      dx |= 0; dy |= 0;
-      const W2 = this.w, H2 = this.h, P = this.px, SP = s.px;
-      for (let y = 0; y < sh; y++) {
-        const ty = dy + y;
-        if (ty < 0 || ty >= H2) continue;
-        const srow = (sy + y) * s.w + sx, drow = ty * W2;
-        for (let x = 0; x < sw; x++) {
-          const tx = dx + x;
-          if (tx < 0 || tx >= W2) continue;
+      this.blitHi(s, P(dx), P(dy), P(sx), P(sy), P(sw), P(sh));
+    }
+    blitHi(s, dx, dy, sx, sy, sw, sh) {
+      const W2 = this.hw, H2 = this.hh, PX = this.px, SP = s.px;
+      const y0 = Math.max(0, -dy), y1 = Math.min(sh, H2 - dy), x0 = Math.max(0, -dx), x1 = Math.min(sw, W2 - dx);
+      for (let y = y0; y < y1; y++) {
+        const srow = (sy + y) * s.hw + sx, drow = (dy + y) * W2 + dx;
+        for (let x = x0; x < x1; x++) {
           const c = SP[srow + x], a = c >>> 24;
           if (a === 0) continue;
-          if (a >= 250) P[drow + tx] = c; else P[drow + tx] = blend(P[drow + tx], c, a);
+          if (a >= 250) PX[drow + x] = c; else PX[drow + x] = blend(PX[drow + x], c, a);
         }
       }
     }
     blitOpaque(s, dx, dy) {
-      for (let y = 0; y < s.h; y++) {
+      dx = P(dx); dy = P(dy);
+      for (let y = 0; y < s.hh; y++) {
         const ty = dy + y;
-        if (ty < 0 || ty >= this.h) continue;
-        const x0 = Math.max(0, -dx), x1 = Math.min(s.w, this.w - dx);
+        if (ty < 0 || ty >= this.hh) continue;
+        const x0 = Math.max(0, -dx), x1 = Math.min(s.hw, this.hw - dx);
         if (x1 <= x0) continue;
-        this.px.set(s.px.subarray(y * s.w + x0, y * s.w + x1), ty * this.w + dx + x0);
+        this.px.set(s.px.subarray(y * s.hw + x0, y * s.hw + x1), ty * this.hw + dx + x0);
       }
     }
     blitAdd(s, dx, dy, ar, ag, ab) {
-      for (let y = 0; y < s.h; y++) {
-        const ty = dy + y; if (ty < 0 || ty >= this.h) continue;
-        for (let x = 0; x < s.w; x++) {
-          const tx = dx + x; if (tx < 0 || tx >= this.w) continue;
-          const c = s.px[y * s.w + x]; if (A(c) === 0) continue;
-          this.px[ty * this.w + tx] = rgb(Math.min(255, (c & 255) + ar), Math.min(255, ((c >> 8) & 255) + ag), Math.min(255, ((c >> 16) & 255) + ab));
+      dx = P(dx); dy = P(dy);
+      for (let y = 0; y < s.hh; y++) {
+        const ty = dy + y; if (ty < 0 || ty >= this.hh) continue;
+        for (let x = 0; x < s.hw; x++) {
+          const tx = dx + x; if (tx < 0 || tx >= this.hw) continue;
+          const c = s.px[y * s.hw + x]; if (A(c) === 0) continue;
+          this.px[ty * this.hw + tx] = rgb(Math.min(255, (c & 255) + ar), Math.min(255, ((c >> 8) & 255) + ag), Math.min(255, ((c >> 16) & 255) + ab));
         }
       }
     }
-    rect(x, y, w, h, c) {
-      const x0 = Math.max(0, x | 0), y0 = Math.max(0, y | 0), x1 = Math.min(this.w, (x | 0) + w), y1 = Math.min(this.h, (y | 0) + h);
-      for (let yy = y0; yy < y1; yy++) this.px.fill(c, yy * this.w + x0, yy * this.w + Math.max(x0, x1));
+    rectHi(x0, y0, x1, y1, c) {
+      x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(this.hw, x1); y1 = Math.min(this.hh, y1);
+      if (x1 <= x0) return;
+      for (let yy = y0; yy < y1; yy++) this.px.fill(c, yy * this.hw + x0, yy * this.hw + x1);
     }
+    rect(x, y, w, h, c) { this.rectHi(P(x), P(y), P(x + w), P(y + h), c); }
     rectAlpha(x, y, w, h, c, a) {
-      const x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(this.w, x + w), y1 = Math.min(this.h, y + h);
-      for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) this.px[yy * this.w + xx] = blend(this.px[yy * this.w + xx], c, a);
+      const x0 = Math.max(0, P(x)), y0 = Math.max(0, P(y)), x1 = Math.min(this.hw, P(x + w)), y1 = Math.min(this.hh, P(y + h));
+      for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) this.px[yy * this.hw + xx] = blend(this.px[yy * this.hw + xx], c, a);
     }
     rectOutline(x, y, w, h, c, t = 1) { this.rect(x, y, w, t, c); this.rect(x, y + h - t, w, t, c); this.rect(x, y, t, h, c); this.rect(x + w - t, y, t, h, c); }
     circle(cx, cy, r, c) {
-      cx |= 0; cy |= 0;
-      if (r < 1) { this.set(cx, cy, c); return; }
-      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + r * 0.8) this.set(cx + dx, cy + dy, c);
+      // smooth circle at full resolution, centred on the game pixel (cx, cy)
+      const X = (Math.floor(cx) + 0.5) * S, Y = (Math.floor(cy) + 0.5) * S, R = (r + 0.5) * S, R2 = R * R;
+      const y0 = Math.max(0, Math.floor(Y - R)), y1 = Math.min(this.hh - 1, Math.ceil(Y + R));
+      for (let yy = y0; yy <= y1; yy++) {
+        const dy = yy + 0.5 - Y, span = R2 - dy * dy;
+        if (span < 0) continue;
+        const hw = Math.sqrt(span);
+        this.rectHi(Math.round(X - hw), yy, Math.round(X + hw), yy + 1, c);
+      }
     }
     line(x0, y0, x1, y1, c, width = 1) {
-      let ix0 = Math.round(x0), iy0 = Math.round(y0); const ix1 = Math.round(x1), iy1 = Math.round(y1);
+      let ix0 = Math.round((x0 + 0.5) * S - 0.5), iy0 = Math.round((y0 + 0.5) * S - 0.5);
+      const ix1 = Math.round((x1 + 0.5) * S - 0.5), iy1 = Math.round((y1 + 0.5) * S - 0.5);
       const dx = Math.abs(ix1 - ix0), dy = -Math.abs(iy1 - iy0), sx = ix0 < ix1 ? 1 : -1, sy = iy0 < iy1 ? 1 : -1;
-      let err = dx + dy; const h = (width / 2) | 0;
+      let err = dx + dy; const wd = Math.max(1, Math.round(width * S * 0.75)), h = (wd / 2) | 0;
       for (;;) {
-        if (width <= 1) this.set(ix0, iy0, c); else this.rect(ix0 - h, iy0 - h, width, width, c);
+        this.rectHi(ix0 - h, iy0 - h, ix0 - h + wd, iy0 - h + wd, c);
         if (ix0 === ix1 && iy0 === iy1) break;
         const e2 = 2 * err;
         if (e2 >= dy) { err += dy; ix0 += sx; }
@@ -127,61 +143,88 @@ const KQ = (function () {
       }
     }
     polygon(pts, c) {
-      const n = pts.length / 2;
+      const n = pts.length / 2, Q = [];
+      for (let i = 0; i < n; i++) { Q.push((pts[i * 2] + 0.5) * S, (pts[i * 2 + 1] + 0.5) * S); }
       let miny = Infinity, maxy = -Infinity;
-      for (let i = 0; i < n; i++) { miny = Math.min(miny, pts[i * 2 + 1]); maxy = Math.max(maxy, pts[i * 2 + 1]); }
-      for (let y = Math.floor(miny); y <= Math.ceil(maxy); y++) {
+      for (let i = 0; i < n; i++) { miny = Math.min(miny, Q[i * 2 + 1]); maxy = Math.max(maxy, Q[i * 2 + 1]); }
+      for (let y = Math.max(0, Math.floor(miny)); y <= Math.min(this.hh - 1, Math.ceil(maxy)); y++) {
         const xs = [], py = y + 0.5;
         for (let i = 0; i < n; i++) {
-          const ax = pts[i * 2], ay = pts[i * 2 + 1], bx = pts[((i + 1) % n) * 2], by = pts[((i + 1) % n) * 2 + 1];
+          const ax = Q[i * 2], ay = Q[i * 2 + 1], bx = Q[((i + 1) % n) * 2], by = Q[((i + 1) % n) * 2 + 1];
           if ((ay <= py && by > py) || (by <= py && ay > py)) xs.push(ax + (py - ay) / (by - ay) * (bx - ax));
         }
         xs.sort((a, b) => a - b);
-        for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.round(xs[k]); x <= Math.round(xs[k + 1]); x++) this.set(x, y, c);
+        for (let k = 0; k + 1 < xs.length; k += 2) this.rectHi(Math.round(xs[k]), y, Math.round(xs[k + 1]), y + 1, c);
       }
-      for (let i = 0; i < n; i++) this.line(pts[i * 2], pts[i * 2 + 1], pts[((i + 1) % n) * 2], pts[((i + 1) % n) * 2 + 1], c);
     }
-    // ---- text
+    // ---- text (fonts are stored at full resolution; sizes are in game units)
     static fontFor(size) {
       size = Math.max(size, 11);
       if (size <= 11) return [11, 1];
       if (size <= 14) return [13, 1];
       if (size <= 22) return [16, 1];
-      return [16, Math.max(2, Math.floor(size / 16 + 0.5))];
+      for (const f of [28, 30, 32, 34, 36, 40, 48, 56]) if (size <= f) return [f, 1];
+      return [56, 1];
     }
-    static textSize(msg, size) {
+    static textSizeHi(msg, size) {
       const [f, sc] = Canvas.fontFor(size), ws = LD.fontW[f];
       let w = 0;
-      for (const ch of msg) { let i = ch.charCodeAt(0) - 32; if (i < 0 || i >= ws.length) i = 0; w += ws[i] + (ch === " " ? 2 : 0); }
+      for (const ch of msg) { let i = ch.charCodeAt(0) - 32; if (i < 0 || i >= ws.length) i = 0; w += ws[i] + (ch === " " ? 2 * S : 0); }
       return [w * sc, LD.fontH[f] * sc];
     }
-    glyphs(msg, x, y, f, sc, color) {
+    static textSize(msg, size) { const [w, h] = Canvas.textSizeHi(msg, size); return [w / S, h / S]; }
+    // renders text (with its outline) once into a sprite, then reuses it
+    textSprite(msg, size, color, outline, thick) {
+      const key = msg + "\u0001" + size + "\u0001" + color + "\u0001" + outline + "\u0001" + thick;
+      let spr = this.tc.get(key);
+      if (spr) return spr;
+      const [f, sc] = Canvas.fontFor(size), [tw, th] = Canvas.textSizeHi(msg, size), pad = thick * S + 1;
+      spr = new Sprite(tw + pad * 2, th + pad * 2);
+      spr.ox = pad;
+      const mask = new Uint8Array(spr.hw * spr.hh);
       const sheet = Assets.get("font_" + f), ws = LD.fontW[f], fh = LD.fontH[f], offs = LD.fontX[f];
+      let x = pad;
       for (const ch of msg) {
         let i = ch.charCodeAt(0) - 32; if (i < 0 || i >= ws.length) i = 0;
-        const sx = offs[i];
-        if (sheet.w > 1) {
-          for (let yy = 0; yy < fh; yy++) for (let xx = 0; xx < ws[i]; xx++)
-            if (A(sheet.px[yy * sheet.w + sx + xx]) > 127) {
-              if (sc === 1) this.set(x + xx, y + yy, color); else this.rect(x + xx * sc, y + yy * sc, sc, sc, color);
-            }
-        }
-        x += (ws[i] + (ch === " " ? 2 : 0)) * sc;
+        if (sheet.hw > 1)
+          for (let yy = 0; yy < fh * sc; yy++) for (let xx = 0; xx < ws[i] * sc; xx++) {
+            const a = A(sheet.px[((yy / sc) | 0) * sheet.hw + offs[i] + ((xx / sc) | 0)]);
+            if (a) mask[(pad + yy) * spr.hw + x + xx] = a;
+          }
+        x += (ws[i] + (ch === " " ? 2 * S : 0)) * sc;
       }
+      if (outline) {
+        const r = thick * S;
+        for (let y = 0; y < spr.hh; y++) for (let x2 = 0; x2 < spr.hw; x2++) {
+          let m = 0;
+          for (let dy = -r; dy <= r && m < 255; dy++) for (let dx = -r; dx <= r; dx++) {
+            if (thick === 1 && dx * dy !== 0 && !(dx > 0 && dy > 0)) continue;
+            const yy = y - dy, xx = x2 - dx;
+            if (yy >= 0 && xx >= 0 && yy < spr.hh && xx < spr.hw && mask[yy * spr.hw + xx] > m) m = mask[yy * spr.hw + xx];
+          }
+          if (m) spr.px[y * spr.hw + x2] = ((Math.min(255, m * 2) << 24) | (outline & 0xFFFFFF)) >>> 0;
+        }
+      }
+      for (let i = 0; i < mask.length; i++) if (mask[i]) {
+        const a = mask[i], base = spr.px[i];
+        spr.px[i] = A(base) ? ((blend(base, color, a) & 0xFFFFFF) | 0xFF000000) >>> 0 : (((a << 24) | (color & 0xFFFFFF)) >>> 0);
+      }
+      if (this.tc.size > 600) this.tc.clear();
+      this.tc.set(key, spr);
+      return spr;
     }
     text(msg, x, y, size, color, align = "left", outline = true, shadow = UIOUT) {
       msg = String(msg);
-      const [w] = Canvas.textSize(msg, size);
-      if (align === "center") x -= (w / 2) | 0; else if (align === "right") x -= w;
-      const [f, sc] = Canvas.fontFor(size);
-      if (outline) for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1]]) this.glyphs(msg, x + ox, y + oy, f, sc, shadow);
-      this.glyphs(msg, x, y, f, sc, color);
+      const spr = this.textSprite(msg, size, color, outline ? shadow : 0, 1);
+      let X = P(x);
+      const tw = spr.hw - spr.ox * 2;
+      if (align === "center") X -= (tw / 2) | 0; else if (align === "right") X -= tw;
+      this.blitHi(spr, X - spr.ox, P(y) - spr.ox, 0, 0, spr.hw, spr.hh);
     }
     bigText(msg, x, y, size, color, thick = 2) {
-      const [w, h] = Canvas.textSize(msg, size), [f, sc] = Canvas.fontFor(size);
-      x -= (w / 2) | 0; y -= (h / 2) | 0;
-      for (let dx = -thick; dx <= thick; dx++) for (let dy = -thick; dy <= thick; dy++) if (dx || dy) this.glyphs(msg, x + dx, y + dy, f, sc, UIOUT);
-      this.glyphs(msg, x, y, f, sc, color);
+      const spr = this.textSprite(msg, size, color, UIOUT, thick);
+      const tw = spr.hw - spr.ox * 2, th = spr.hh - spr.ox * 2;
+      this.blitHi(spr, P(x) - ((tw / 2) | 0) - spr.ox, P(y) - ((th / 2) | 0) - spr.ox, 0, 0, spr.hw, spr.hh);
     }
   }
   function blend(dst, src, a) {
@@ -399,7 +442,8 @@ const KQ = (function () {
     }
     onStomp() { this.flat = 1; this.vx = 0; Audio.sfx("stomp"); }
     draw(c, cx, cy) {
-      const spr = this.flat ? Assets.get("walkerflat_" + this.theme) : Assets.get("walker_" + this.theme + "_" + (idiv(this.t, 10) % 2));
+      let spr = this.flat ? Assets.get("walkerflat_" + this.theme) : Assets.get("walker_" + this.theme + "_" + (idiv(this.t, 10) % 2));
+      if (this.vx > 0) spr = spr.flipped();
       this.drawFeet(c, spr, cx, cy);
     }
   }
@@ -702,10 +746,10 @@ const KQ = (function () {
       }
     }
     draw(c, camX, camY, t) {
-      if (!this.castle && this.sky && this.sky.w > 1) c.blitOpaque(this.sky, 0, 0);
+      if (!this.castle && this.sky && this.sky.hw > 1) c.blitOpaque(this.sky, 0, 0);
       if (this.castle) c.clear(rgb(30, 24, 40));
       this.layers.forEach((surf, i) => {
-        if (surf.w <= 1) return;
+        if (surf.hw <= 1) return;
         const f = this.factors[i], w = surf.w;
         const ox = pymod(-Math.trunc(camX * f), w), oy = -Math.trunc(camY * f * 0.5);
         if (this.castle) { c.blitOpaque(surf, ox - w, oy); c.blitOpaque(surf, ox, oy); }
@@ -1044,7 +1088,7 @@ const KQ = (function () {
       c.blit(spr, sx, sy);
     }
     drawParticles(c, cx, cy) {
-      const brick = this.T("brick"), brickCol = brick.w >= 6 ? brick.px[5 * brick.w + 5] : rgb(200, 96, 56);
+      const brick = this.T("brick"), brickCol = brick.w >= 6 ? brick.pixel(5, 5) : rgb(200, 96, 56);
       for (const pa of this.particles) {
         const x = Math.trunc(pa.x - cx), y = Math.trunc(pa.y - cy);
         if (pa.kind === "debris") { c.rect(x - 1, y - 1, 6, 6, OUT); c.rect(x, y, 4, 4, brickCol); }
@@ -1061,7 +1105,7 @@ const KQ = (function () {
     drawHud(c) {
       const s = this.s;
       c.rectAlpha(0, 0, W, 18, rgb(20, 14, 30), 150);
-      c.text("KIT x" + s.lives, 6, 3, 13, rgb(255, 220, 160));
+      c.text("WOOF x" + s.lives, 6, 3, 13, rgb(255, 220, 160));
       c.blit(Assets.gem(idiv(this.frame, 8)), 74, 5);
       c.text("x" + String(s.gems).padStart(2, "0"), 84, 3, 13, rgb(180, 240, 255));
       c.text(String(s.score).padStart(7, "0"), 150, 3, 13, WHITE);
@@ -1081,11 +1125,11 @@ const KQ = (function () {
   const SaveData = {
     load() {
       const s = { unlocked: 1, music: 6, sfx: 8, fullscreen: false, cleared: [] };
-      try { const d = JSON.parse(localStorage.getItem("kitquest-save") || "{}"); Object.assign(s, d); } catch (e) {}
+      try { const d = JSON.parse(localStorage.getItem("woofquest-save") || "{}"); Object.assign(s, d); } catch (e) {}
       s.unlocked = Math.max(1, Math.min(16, s.unlocked | 0));
       return s;
     },
-    write(s) { try { localStorage.setItem("kitquest-save", JSON.stringify(s)); } catch (e) {} },
+    write(s) { try { localStorage.setItem("woofquest-save", JSON.stringify(s)); } catch (e) {} },
   };
 
   // ------------------------------------------------------------------ scenes
@@ -1162,10 +1206,10 @@ const KQ = (function () {
     }
     draw(c) {
       this.app.scenicBg(c, this.t, 0);
-      c.bigText("KIT QUEST", W / 2, 40 + Math.trunc(Math.sin(this.t * 0.05) * 3), 56, rgb(255, 196, 70), 3);
-      c.text("A 16-BIT PLATFORM ADVENTURE", W / 2, 64, 13, WHITE, "center");
+      c.bigText("WOOF QUEST", W / 2, 40 + Math.trunc(Math.sin(this.t * 0.05) * 3), 56, rgb(255, 196, 70), 3);
+      c.text("A 32-BIT PLATFORM ADVENTURE", W / 2, 64, 13, WHITE, "center");
       c.blit(Assets.kit("big", WALKF[idiv(this.t, 8) % 4], false).scaled(2), 40, H - 32 - 48);
-      c.blit(Assets.get("walker_0_" + (idiv(this.t, 10) % 2)).flipped().scaled(2), W - 72, H - 32 - 32);
+      c.blit(Assets.get("walker_0_" + (idiv(this.t, 10) % 2)).scaled(2), W - 72, H - 32 - 32);
       this.drawMenu(c, 90);
       c.text("ARROWS: CHOOSE    Z / ENTER: OK    M: SOUND " + (this.app.muted ? "ON" : "OFF"), W / 2, H - 12, 11, WHITE, "center");
     }
@@ -1258,7 +1302,7 @@ const KQ = (function () {
     draw(c) {
       this.app.scenicBg(c, this.t, 0);
       c.bigText("YOU SAVED THE KINGDOM!", W / 2, 40, 30, rgb(255, 196, 70));
-      ["King Cinderhog is defeated and the four lands are free.", "Thanks for playing KIT QUEST!", "", "FINAL SCORE  " + this.app.session.score]
+      ["King Cinderhog is defeated and the four lands are free.", "Thanks for playing WOOF QUEST!", "", "FINAL SCORE  " + this.app.session.score]
         .forEach((l, i) => c.text(l, W / 2, 70 + i * 16, 13, WHITE, "center"));
       const up = idiv(this.t, 20) % 2 === 1;
       c.blit(Assets.kit("big", up ? "jump" : "stand", false).scaled(2), W / 2 - 16, H - 32 - 48 - (up ? 8 : 0));
@@ -1316,9 +1360,9 @@ const KQ = (function () {
     LD = levelData;
     // glyph x offsets inside each font sheet
     LD.fontX = {};
-    for (const f of [11, 13, 16]) { let x = 0; LD.fontX[f] = LD.fontW[f].map((w) => { const o = x; x += w; return o; }); }
+    for (const f in LD.fontW) { let x = 0; LD.fontX[f] = LD.fontW[f].map((w) => { const o = x; x += w; return o; }); }
   }
 
-  return { W, H, init, Assets, Audio, Canvas, Sprite, GameApp, LevelPlay, Session, rgb };
+  return { W, H, S, init, Assets, Audio, Canvas, Sprite, GameApp, LevelPlay, Session, rgb };
 })();
 if (typeof module !== "undefined") module.exports = KQ;

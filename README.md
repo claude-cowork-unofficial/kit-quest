@@ -1,18 +1,19 @@
-# Kit Quest
+# Woof Quest
 
-A 16-bit platform adventure. Help Kit the fox cross four worlds (16 levels):
+A 32-bit style platform adventure. Help Woof the dog cross four worlds (16 levels):
 Green Meadows, Sunscorch Dunes, Frostpeak and Molten Depths, each ending in a castle boss.
+Watch out for the squirrels.
 
 ## Download and play
 
-Open the **Releases** page (right side of this repository) and pick **Kit Quest (latest build)**.
+Open the **Releases** page (right side of this repository) and pick **Woof Quest (latest build)**.
 
-- **Windows:** download `KitQuest.exe` and double-click it. If Windows says
+- **Windows:** download `WoofQuest.exe` and double-click it. If Windows says
   "Windows protected your PC", click **More info**, then **Run anyway**.
-- **Linux:** download `KitQuest-linux`, then in a terminal:
-  `chmod +x KitQuest-linux && ./KitQuest-linux`
+- **Linux, Mac or any computer:** download `WoofQuest.html` and open it in a web browser.
+  Everything (art, levels, music) is inside that one file.
 
-Every change pushed to `main` rebuilds both programs automatically (see the Actions tab).
+Every change pushed to `main` rebuilds both automatically (see the Actions tab).
 
 ## Controls
 
@@ -31,10 +32,12 @@ Every change pushed to `main` rebuilds both programs automatically (see the Acti
 | Folder | What is in it |
 | --- | --- |
 | `windows/` | The Windows game in C# (.NET Framework 4.8). `src/` holds the code, `assets/` the art. |
-| `linux/` | The original Python + Pygame version. Its `kq/levels.py` is where levels are designed. |
-| `tools/export_assets.py` | Copies the art and levels from the Python version into `windows/`. |
+| `web/` | The browser version: `game.js` and `audio.js`, built into one `WoofQuest.html` by `build.py`. |
+| `linux/` | The original Python + Pygame version. Its `kq/levels.py` is where levels are designed, and `kq/sprites.py` holds the enemy and item pixel designs. |
+| `tools/hd_art.py`, `tools/hd_dog.py` | Draw the 2x-detail tiles, backgrounds, fonts and the dog, and upscale the other sprites. |
+| `tools/export_assets.py` | Writes the art and levels into `windows/` (used by the Windows and browser versions). |
 | `tools/playtest_bot.py` | A test bot that beats each level and records its key presses in `tools/recordings/`. |
-| `tools/replay-test/` | Replays those recordings in the Windows code to prove every level can still be beaten. |
+| `tools/replay-test/`, `web/replay.js` | Replay those recordings in the Windows and browser code to prove every level can still be beaten. |
 
 To change a level: edit `linux/kq/levels.py`, run `python3 tools/export_assets.py`,
 then `python3 tools/playtest_bot.py 1-1` (for the level you changed) to make a new recording.

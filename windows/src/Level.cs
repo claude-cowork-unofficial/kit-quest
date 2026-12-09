@@ -29,12 +29,12 @@ namespace KitQuest
 
         public void Draw(Canvas s, double camX, double camY, int t)
         {
-            if (!castle && sky != null && sky.W > 1) s.BlitOpaque(sky, 0, 0);
+            if (!castle && sky != null && sky.HW > 1) s.BlitOpaque(sky, 0, 0);
             if (castle) s.Clear(Col.Rgb(30, 24, 40));
             for (int i = 0; i < layers.Count; i++)
             {
                 var surf = layers[i]; double f = factors[i];
-                if (surf.W <= 1) continue;
+                if (surf.HW <= 1) continue;
                 int w = surf.W;
                 int ox = PyMod(-(int)(camX * f), w);
                 int oy = -(int)(camY * f * 0.5);
@@ -607,7 +607,7 @@ namespace KitQuest
         void DrawParticles(Canvas c, int cx, int cy)
         {
             var brick = T("brick");
-            int brickCol = brick.W >= 6 ? brick.Px[5 * brick.W + 5] : Col.Rgb(200, 96, 56);
+            int brickCol = brick.W >= 6 ? brick.Pixel(5, 5) : Col.Rgb(200, 96, 56);
             foreach (var pa in particles)
             {
                 int x = (int)(pa.x - cx), y = (int)(pa.y - cy);
@@ -630,7 +630,7 @@ namespace KitQuest
         void DrawHud(Canvas c)
         {
             c.RectAlpha(0, 0, K.W, 18, Col.Rgb(20, 14, 30), 150);
-            c.Text("KIT x" + s.lives, 6, 3, 13, Col.Rgb(255, 220, 160));
+            c.Text("WOOF x" + s.lives, 6, 3, 13, Col.Rgb(255, 220, 160));
             c.Blit(Assets.Gem(frame / 8), 74, 5);
             c.Text("x" + s.gems.ToString("00"), 84, 3, 13, Col.Rgb(180, 240, 255));
             c.Text(s.score.ToString("0000000"), 150, 3, 13, Col.White);

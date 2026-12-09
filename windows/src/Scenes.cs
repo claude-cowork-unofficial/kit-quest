@@ -14,7 +14,7 @@ namespace KitQuest
         {
             get
             {
-                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "KitQuest");
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WoofQuest");
                 return Path.Combine(dir, "save.txt");
             }
         }
@@ -191,11 +191,11 @@ namespace KitQuest
         public override void Draw(Canvas c)
         {
             app.ScenicBg(c, t, 0);
-            c.BigText("KIT QUEST", K.W / 2, 40 + (int)(Math.Sin(t * 0.05) * 3), 56, Col.Rgb(255, 196, 70), 3);
-            c.Text("A 16-BIT PLATFORM ADVENTURE", K.W / 2, 64, 13, Col.White, "center");
+            c.BigText("WOOF QUEST", K.W / 2, 40 + (int)(Math.Sin(t * 0.05) * 3), 56, Col.Rgb(255, 196, 70), 3);
+            c.Text("A 32-BIT PLATFORM ADVENTURE", K.W / 2, 64, 13, Col.White, "center");
             string[] fr = { "walk1", "walk2", "walk3", "walk2" };
             c.Blit(Assets.Kit("big", fr[(t / 8) % 4], false).Scaled(2), 40, K.H - 32 - 48);
-            c.Blit(Assets.Get("walker_0_" + ((t / 10) % 2)).Flipped().Scaled(2), K.W - 72, K.H - 32 - 32);
+            c.Blit(Assets.Get("walker_0_" + ((t / 10) % 2)).Scaled(2), K.W - 72, K.H - 32 - 32);
             DrawMenu(c, 86);
             c.Text("ARROWS: CHOOSE    Z / ENTER: OK    M: SOUND " + (app.muted ? "ON" : "OFF"), K.W / 2, K.H - 12, 11, Col.White, "center");
         }
@@ -333,7 +333,7 @@ namespace KitQuest
         {
             app.ScenicBg(c, t, 0);
             c.BigText("YOU SAVED THE KINGDOM!", K.W / 2, 40, 30, Col.Rgb(255, 196, 70));
-            string[] lines = { "King Cinderhog is defeated and the four lands are free.", "Thanks for playing KIT QUEST!", "",
+            string[] lines = { "King Cinderhog is defeated and the four lands are free.", "Thanks for playing WOOF QUEST!", "",
                                "FINAL SCORE  " + app.session.score };
             for (int i = 0; i < lines.Length; i++) c.Text(lines[i], K.W / 2, 70 + i * 16, 13, Col.White, "center");
             bool up = (t / 20) % 2 == 1;

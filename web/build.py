@@ -1,4 +1,4 @@
-"""Builds web/KitQuest.html: one self-contained file with the game, level data and all art inlined."""
+"""Builds web/WoofQuest.html: one self-contained file with the game, level data and all art inlined."""
 import base64, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -16,8 +16,9 @@ spawns = [[[p.split(",")[0], int(p.split(",")[1]), int(p.split(",")[2])] for p i
           for s in re.findall(r'"([^"]*)"', block("Spawns"))]
 meta = [[int(v) for v in r.split(",")] for r in re.findall(r"\{([\d,]+)\}", block("Meta"))]
 bgf = [[float(v) for v in r.split(",")] for r in re.findall(r"\{([\d.,]+)\}", block("BgFactors"))]
-fontW = {f: [int(v) for v in re.search(r"FontW%d = new int\[\] \{([\d,]+)\}" % f, src).group(1).split(",")] for f in (11, 13, 16)}
-fontH = {f: int(re.search(r"FontH%d = (\d+)" % f, src).group(1)) for f in (11, 13, 16)}
+SIZES = [int(x) for x in re.findall(r"FontW(\d+) =", src)]
+fontW = {f: [int(v) for v in re.search(r"FontW%d = new int\[\] \{([\d,]+)\}" % f, src).group(1).split(",")] for f in SIZES}
+fontH = {f: int(re.search(r"FontH%d = (\d+)" % f, src).group(1)) for f in SIZES}
 assert len(grids) == 16 and len(spawns) == 16 and len(meta) == 16 and len(bgf) == 5, (len(grids), len(spawns), len(meta), len(bgf))
 level = {"grids": grids, "spawns": spawns, "meta": meta, "bgFactors": bgf, "fontW": fontW, "fontH": fontH}
 
@@ -32,6 +33,6 @@ html = open(os.path.join(WEB, "shell.html")).read()
 html = html.replace("/*DATA*/", data, 1)
 html = html.replace("/*GAME*/", open(os.path.join(WEB, "game.js")).read(), 1)
 html = html.replace("/*AUDIO*/", open(os.path.join(WEB, "audio.js")).read(), 1)
-out = os.path.join(WEB, "KitQuest.html")
+out = os.path.join(WEB, "WoofQuest.html")
 open(out, "w").write(html)
 print("wrote", out, len(html) // 1024, "KB,", len(assets), "assets")

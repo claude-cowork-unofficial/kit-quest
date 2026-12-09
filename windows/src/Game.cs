@@ -25,7 +25,7 @@ namespace KitQuest
 
     public static class K
     {
-        public const int W = 384, H = 216, TILE = 16, ROWS = 15;
+        public const int W = 384, H = 216, TILE = 16, ROWS = 15, S = 2;
         public static double FloorDiv(double a, double b) { return Math.Floor(a / b); }
         public static int FD(double a) { return (int)Math.Floor(a / TILE); }
         public static double CopySign(double m, double s) { return (s < 0 || (s == 0 && 1.0 / s < 0)) ? -Math.Abs(m) : Math.Abs(m); }
@@ -327,6 +327,7 @@ namespace KitQuest
         public override void Draw(Canvas s, int cx, int cy)
         {
             var spr = flat != 0 ? Assets.Get("walkerflat_" + theme) : Assets.Get("walker_" + theme + "_" + ((t / 10) % 2));
+            if (vx > 0) spr = spr.Flipped();
             DrawFeet(s, spr, cx, cy);
         }
     }

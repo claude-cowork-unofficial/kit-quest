@@ -4,27 +4,29 @@ import pygame
 OUT = (36, 22, 34)
 
 KIT_PAL = {
-    "k": OUT, "o": (238, 128, 44), "O": (186, 78, 30), "y": (255, 196, 110),
-    "w": (250, 244, 234), "W": (214, 198, 184), "e": (28, 18, 30), "p": (60, 30, 30),
-    "r": (222, 46, 62), "R": (150, 26, 46), "b": (112, 64, 44), "B": (78, 42, 32),
+    "k": OUT, "o": (214, 150, 74), "O": (160, 98, 46), "y": (244, 200, 130),
+    "w": (250, 238, 214), "W": (214, 192, 160), "e": (28, 18, 30), "p": (40, 24, 28),
+    "r": (222, 46, 62), "R": (150, 26, 46), "b": (246, 228, 196), "B": (200, 172, 140),
+    "E": (120, 70, 40),
 }
 KIT_FIRE_PAL = dict(KIT_PAL, o=(250, 246, 236), O=(206, 190, 178), y=(255, 255, 255), w=(255, 214, 120),
-                    r=(70, 120, 240), R=(40, 70, 170), b=(222, 46, 62), B=(150, 26, 46))
+                    r=(70, 120, 240), R=(40, 70, 170), b=(222, 46, 62), B=(150, 26, 46), E=(230, 90, 60))
 
+# a floppy-eared dog, facing right
 HEAD = [
-    "...kk....kk.....",
-    "..kyok..kyok....",
-    "..kooOkkkoOk....",
-    "..koooooooook...",
-    ".koooooooweok...",
-    ".koooooooowwkk..",
-    ".kOoooooowwwwpk.",
-    "..kOoooowwwwkk..",
+    "....kkkkkkk.....",
+    "...koyyoooOk....",
+    "..kEkoooooooOk..",
+    ".kEEkooooeooOkk.",
+    ".kEEkoooooowwwpk",
+    ".kEEkOooowwwwwk.",
+    "..kEkOOoooWWkk..",
+    "...kkOOOoookk...",
     "...kkkrrrrrk....",
 ]
 
 SMALL_BODY = [
-    "kwk.krrrrrRk....",
+    "kyk.krrrrrRk....",
     "kok.kwoooook....",
     ".kokkwooooOk....",
     "..kkkwwoooOk....",
@@ -48,7 +50,7 @@ SMALL_LEGS = {
 }
 
 BIG_BODY = [
-    "kwk..krrrrrRk...",
+    "kyk..krrrrrRk...",
     "kok..kRrrrrrk...",
     ".kok.kwoooooOk..",
     ".kook.kwooooOk..",
@@ -88,34 +90,35 @@ BIG_LEGS = {
 }
 
 # --------------------------------------------------------------- enemies
+# a squirrel with a big curled tail, facing left
 WALKER = [
-    "....kkkkkkkk....",
-    "..kkCCCCCCCCkk..",
-    ".kCCcCCCCCcCCCk.",
-    "kCCCCCCCCCCCCCCk",
-    "kCcCCCCCCCCCCcCk",
-    "kkkkkkkkkkkkkkkk",
-    ".kBBBBBBBBBBBBk.",
-    ".kBwekBBBBkewBk.",
-    ".kBwwkBBBBkwwBk.",
-    ".kBBBBBBBBBBBBk.",
-    "..kBBBkkkkBBBk..",
-    "...kBBBBBBBBk...",
-    "....kkkkkkkk....",
+    "..........kkkk..",
+    ".........kCCCCk.",
+    "..kk....kCCccCCk",
+    ".kCCk...kCcCCCCk",
+    "kCCCCk...kCCCCCk",
+    "kCewCCk..kCCCCk.",
+    "kCwwCCCk.kCCCk..",
+    "keCCCCCCkkCCk...",
+    ".kkBBCCCCCCCk...",
+    "...kBBBCCCCk....",
+    "...kBBBBCCCk....",
+    "....kBBBCCk.....",
+    ".....kkkkk......",
 ]
 WALKER_FEET = [
     ["..kFFk....kFFk..", ".kFFFFk..kFFFFk.", ".kkkkkk..kkkkkk."],
     [".kFFk......kFFk.", "kFFFFk....kFFFFk", "kkkkkk....kkkkkk"],
 ]
 WALKER_PALS = [
-    {"k": OUT, "C": (128, 76, 40), "c": (176, 116, 62), "B": (226, 184, 120), "w": (250, 250, 250),
-     "e": (20, 14, 20), "F": (90, 54, 34)},
-    {"k": OUT, "C": (52, 150, 70), "c": (250, 220, 120), "B": (112, 196, 96), "w": (250, 250, 250),
-     "e": (20, 14, 20), "F": (196, 130, 70)},
-    {"k": OUT, "C": (44, 52, 80), "c": (80, 92, 130), "B": (240, 244, 252), "w": (255, 255, 255),
-     "e": (20, 14, 20), "F": (250, 170, 40)},
-    {"k": OUT, "C": (60, 40, 46), "c": (255, 140, 40), "B": (120, 70, 60), "w": (255, 230, 120),
-     "e": (255, 60, 30), "F": (60, 40, 46)},
+    {"k": OUT, "C": (190, 96, 44), "c": (232, 146, 76), "B": (250, 226, 190), "w": (250, 250, 250),
+     "e": (20, 14, 20), "F": (120, 60, 30)},
+    {"k": OUT, "C": (210, 150, 84), "c": (242, 204, 136), "B": (255, 240, 212), "w": (250, 250, 250),
+     "e": (20, 14, 20), "F": (150, 96, 48)},
+    {"k": OUT, "C": (126, 132, 150), "c": (182, 188, 204), "B": (246, 248, 255), "w": (255, 255, 255),
+     "e": (20, 14, 20), "F": (78, 82, 100)},
+    {"k": OUT, "C": (74, 46, 50), "c": (255, 130, 50), "B": (140, 86, 74), "w": (255, 230, 120),
+     "e": (255, 70, 30), "F": (44, 28, 32)},
 ]
 
 SNAIL = [
@@ -422,8 +425,8 @@ def kit(form, frame, fire=False):
 
 def kit_dead():
     rows = ["................"] + HEAD[:8] + SMALL_BODY + SMALL_LEGS["jump"]
-    rows[5] = ".koooooooxwok..."
-    rows[6] = ".koooooooowwkk.."
+    rows[4] = ".kEEkoooxoxoOkk."
+    rows[5] = ".kEEkooooxowwwpk"
     return grid_surface(rows, dict(KIT_PAL, x=OUT))
 
 
@@ -433,8 +436,8 @@ def walker(theme, frame):
 
 
 def walker_flat(theme):
-    rows = ["................"] * 8 + ["....kkkkkkkk....", "..kkCCCCCCCCkk..", "kCCCCCCCCCCCCCCk", "kkkkkkkkkkkkkkkk",
-                                     ".kBwwkBBBBkwwBk.", ".kBBBBBBBBBBBBk.", "..kkkkkkkkkkkk.."]
+    rows = ["................"] * 11 + ["..........kkkk..", ".kk.....kkCCCCk.", "kCCkkkkkCCcCCk..",
+                                      "kCekBBBBCCCCk...", ".kkkkkkkkkkk...."]
     return grid_surface(rows, WALKER_PALS[theme])
 
 

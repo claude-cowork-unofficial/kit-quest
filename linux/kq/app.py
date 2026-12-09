@@ -134,7 +134,7 @@ class Title(Menu):
 
     def draw(self, s):
         scenic_bg(self.app, s, self.t)
-        ui.big_text(s, "KIT QUEST", W // 2, 40 + int(math.sin(self.t * 0.05) * 3), 56, (255, 196, 70), thick=3)
+        ui.big_text(s, "WOOF QUEST", W // 2, 40 + int(math.sin(self.t * 0.05) * 3), 56, (255, 196, 70), thick=3)
         ui.text(s, "A 16-BIT PLATFORM ADVENTURE", W // 2, 64, 13, (255, 255, 255), "center")
         kit = S.kit("big", ["walk1", "walk2", "walk3", "walk2"][(self.t // 8) % 4])
         big = pygame.transform.scale(kit, (32, 48))
@@ -294,7 +294,7 @@ class Ending(Scene):
         scenic_bg(self.app, s, self.t, 0)
         ui.big_text(s, "YOU SAVED THE KINGDOM!", W // 2, 40, 30, (255, 196, 70))
         lines = ["King Cinderhog is defeated and the four lands are free.",
-                 "Thanks for playing KIT QUEST!", "",
+                 "Thanks for playing WOOF QUEST!", "",
                  "FINAL SCORE  %d" % self.app.session.score]
         for i, l in enumerate(lines):
             ui.text(s, l, W // 2, 70 + i * 16, 13, (255, 255, 255), "center")

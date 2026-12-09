@@ -1469,7 +1469,7 @@ class LevelPlay:
         bar = pygame.Surface((W, 18), pygame.SRCALPHA)
         bar.fill((20, 14, 30, 150))
         s.blit(bar, (0, 0))
-        ui.text(s, "KIT x%d" % ss.lives, 6, 3, 13, (255, 220, 160))
+        ui.text(s, "WOOF x%d" % ss.lives, 6, 3, 13, (255, 220, 160))
         s.blit(S.gem(self.frame // 8), (74, 5))
         ui.text(s, "x%02d" % ss.gems, 84, 3, 13, (180, 240, 255))
         ui.text(s, "%07d" % ss.score, 150, 3, 13, (255, 255, 255))

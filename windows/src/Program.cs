@@ -82,7 +82,7 @@ namespace KitQuest
     {
         readonly GameApp app;
         readonly Canvas canvas = new Canvas(K.W, K.H);
-        readonly Bitmap frame = new Bitmap(K.W, K.H, PixelFormat.Format32bppRgb);
+        readonly Bitmap frame = new Bitmap(K.W * K.S, K.H * K.S, PixelFormat.Format32bppRgb);
         readonly HashSet<Keys> down = new HashSet<Keys>();
         readonly Inp inp = new Inp();
         bool fullscreen;
@@ -91,7 +91,7 @@ namespace KitQuest
         public GameForm(GameApp app)
         {
             this.app = app;
-            Text = "Kit Quest";
+            Text = "Woof Quest";
             AutoScaleMode = AutoScaleMode.None;
             BackColor = Color.Black;
             KeyPreview = true;
@@ -182,8 +182,9 @@ namespace KitQuest
         public void Present()
         {
             if (IsDisposed) return;
-            var data = frame.LockBits(new Rectangle(0, 0, K.W, K.H), ImageLockMode.WriteOnly, PixelFormat.Format32bppRgb);
-            for (int y = 0; y < K.H; y++) Marshal.Copy(canvas.Px, y * K.W, data.Scan0 + y * data.Stride, K.W);
+            int fw = canvas.HW, fh = canvas.HH;
+            var data = frame.LockBits(new Rectangle(0, 0, fw, fh), ImageLockMode.WriteOnly, PixelFormat.Format32bppRgb);
+            for (int y = 0; y < fh; y++) Marshal.Copy(canvas.Px, y * fw, data.Scan0 + y * data.Stride, fw);
             frame.UnlockBits(data);
             Invalidate();
             Update();
@@ -195,12 +196,13 @@ namespace KitQuest
         {
             var g = e.Graphics;
             var cs = ClientSize;
-            int scale = Math.Max(1, Math.Min(cs.Width / K.W, cs.Height / K.H));
-            int w = K.W * scale, h = K.H * scale;
+            int FW = K.W * K.S, FH = K.H * K.S;
+            int scale = Math.Max(1, Math.Min(cs.Width / FW, cs.Height / FH));
+            int w = FW * scale, h = FH * scale;
             if (fullscreen || cs.Width < w || cs.Height < h)
             {
-                double f = Math.Min(cs.Width / (double)K.W, cs.Height / (double)K.H);
-                w = (int)(K.W * f); h = (int)(K.H * f);
+                double f = Math.Min(cs.Width / (double)FW, cs.Height / (double)FH);
+                w = (int)(FW * f); h = (int)(FH * f);
             }
             int x = (cs.Width - w) / 2, y = (cs.Height - h) / 2;
             using (var black = new SolidBrush(Color.Black))
