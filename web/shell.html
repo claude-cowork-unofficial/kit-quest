@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Woof Quest</title>
+<meta name="claude:search" content="Woof Quest is a side-scrolling platform game in a 32-bit pixel-art style, like classic Mario games. You play Woof the beagle, running and jumping across sixteen levels in four worlds of meadows, deserts, ice and lava, stomping squirrels and beating castle bosses. It plays with the keyboard: arrows, Z to jump and X to run.">
 <style>
   html, body { margin: 0; height: 100%; background: #0e0a16; overflow: hidden; }
   body { display: flex; align-items: center; justify-content: center; }
@@ -13,7 +14,7 @@
 </head>
 <body>
 <canvas id="screen" width="768" height="432" tabindex="0"></canvas>
-<div id="help">Arrows move - Z jump - X run - Enter pause - M sound - F11 fullscreen</div>
+<div id="help">Click the game first, then: arrows move - Z jump - X run - Enter pause - M sound - F11 fullscreen</div>
 <script>/*INV*/</script>
 <script>/*DATA*/</script>
 <script>/*GAME*/</script>
@@ -69,7 +70,7 @@
   });
   window.addEventListener("keyup", (e) => down.delete(e.code));
   window.addEventListener("blur", () => down.clear());
-  cv.addEventListener("click", () => cv.focus());
+  cv.addEventListener("click", () => { cv.focus(); if (app && !app.muted) KQAudio.ensure(); });
 
   function toggleFs() {
     try {

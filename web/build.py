@@ -35,7 +35,9 @@ html = html.replace("/*GAME*/", open(os.path.join(WEB, "game.js")).read(), 1)
 html = html.replace("/*AUDIO*/", open(os.path.join(WEB, "audio.js")).read(), 1)
 for name, extra, title in (("WoofQuest.html", "", "Woof Quest"),
                            ("invincible.html", "const KQ_INVINCIBLE = true;", "Woof Quest - Invincible")):
-    page = html.replace("<title>Woof Quest</title>", "<title>%s</title>" % title, 1).replace("/*INV*/", extra, 1)
+    page = html.replace("<title>Woof Quest</title>", "<title>%s</title>" % title, 1)
+    if extra:
+        page = page.replace("Woof Quest is a side-scrolling", "Woof Quest Invincible is an easy-mode copy of a side-scrolling", 1).replace("castle bosses.", "castle bosses, but nothing can hurt Woof and he cannot fall into pits.", 1).replace("/*INV*/", extra, 1)
     out = os.path.join(WEB, name)
     open(out, "w").write(page)
     print("wrote", out, len(page) // 1024, "KB,", len(assets), "assets")
