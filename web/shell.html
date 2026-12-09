@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kit Quest</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0e0a16; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; outline: none; }
+  #help { position: fixed; bottom: 6px; left: 0; right: 0; text-align: center; color: #8a7fa0; font: 12px monospace; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="screen" width="384" height="216" tabindex="0"></canvas>
+<div id="help">Arrows move - Z jump - X run - Enter pause - M sound - F11 fullscreen</div>
+<script>/*DATA*/</script>
+<script>/*GAME*/</script>
+<script>/*AUDIO*/</script>
+<script>
+"use strict";
+(function () {
+  const cv = document.getElementById("screen"), g2 = cv.getContext("2d");
+  const img = g2.createImageData(KQ.W, KQ.H);
+  const px = new Uint32Array(img.data.buffer);
+  const canvas = new KQ.Canvas(KQ.W, KQ.H, px);
+  KQ.init(KQ_DATA.level);
+  KQ.Audio.sfx = (n) => KQAudio.sfx(n);
+  KQ.Audio.playMusic = (n) => KQAudio.playMusic(n);
+  KQ.Audio.stopMusic = () => KQAudio.stopMusic();
+  KQ.Audio.setVolumes = (m, s) => KQAudio.setVolumes(m, s);
+
+  // decode every PNG into a sprite before starting
+  const sprites = {};
+  const names = Object.keys(KQ_DATA.assets);
+  let left = names.length;
+  const tmp = document.createElement("canvas"), tg = tmp.getContext("2d", { willReadFrequently: true });
+  names.forEach((name) => {
+    const im = new Image();
+    im.onload = () => {
+      tmp.width = im.width; tmp.height = im.height; tg.clearRect(0, 0, im.width, im.height); tg.drawImage(im, 0, 0);
+      const d = tg.getImageData(0, 0, im.width, im.height);
+      sprites[name] = new KQ.Sprite(im.width, im.height, new Uint32Array(d.data.buffer.slice(0)));
+      if (--left === 0) start();
+    };
+    im.onerror = () => { if (--left === 0) start(); };
+    im.src = "data:image/png;base64," + KQ_DATA.assets[name];
+  });
+
+  function fit() {
+    const k = Math.max(1, Math.floor(Math.min(window.innerWidth / KQ.W, (window.innerHeight - 24) / KQ.H) * 4) / 4);
+    cv.style.width = Math.floor(KQ.W * k) + "px"; cv.style.height = Math.floor(KQ.H * k) + "px";
+  }
+  window.addEventListener("resize", fit); fit();
+
+  const down = new Set(), tapped = new Set();
+  const inp = {};
+  const GAME_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Tab", "Backspace"]);
+  let app = null;
+  window.addEventListener("keydown", (e) => {
+    if (GAME_KEYS.has(e.code)) e.preventDefault();
+    if (!down.has(e.code)) {
+      if (e.code === "KeyM" && app) app.toggleMute();
+      if (e.code === "F11") { e.preventDefault(); toggleFs(); }
+    }
+    down.add(e.code); tapped.add(e.code);
+    if (app && !app.muted) KQAudio.ensure();
+  });
+  window.addEventListener("keyup", (e) => down.delete(e.code));
+  window.addEventListener("blur", () => down.clear());
+  cv.addEventListener("click", () => cv.focus());
+
+  function toggleFs() {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+    } catch (e) {}
+  }
+  const any = (...ks) => ks.some((k) => down.has(k) || tapped.has(k));
+  function poll() {
+    const s = {
+      left: any("ArrowLeft", "KeyA"), right: any("ArrowRight", "KeyD"), up: any("ArrowUp", "KeyW"), down: any("ArrowDown", "KeyS"),
+      jump: any("KeyZ", "Space", "ArrowUp"), run: any("KeyX", "ShiftLeft", "ShiftRight"),
+      ok: any("KeyZ", "Enter", "NumpadEnter", "Space"), back: any("KeyX", "Escape", "Backspace"), pause: any("Enter", "NumpadEnter", "Escape", "KeyP"),
+    };
+    for (const k in s) { inp["p_" + k] = s[k] && !inp[k]; inp[k] = s[k]; }
+    tapped.clear();
+  }
+
+  function start() {
+    KQ.Assets.loader = (n) => sprites[n] || null;
+    app = new KQ.GameApp();
+    app.toggleFullscreenHook = toggleFs;
+    cv.focus();
+    const STEP = 1000 / 60;
+    let last = performance.now(), acc = 0;
+    function frame(now) {
+      acc += Math.min(250, now - last); last = now;
+      let stepped = false;
+      while (acc >= STEP) { poll(); app.scene.update(inp); acc -= STEP; stepped = true; }
+      if (stepped) { app.scene.draw(canvas); g2.putImageData(img, 0, 0); }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+})();
+</script>
+</body>
+</html>
