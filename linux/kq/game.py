@@ -1102,12 +1102,6 @@ class LevelPlay:
         for pl in self.platforms:
             pl.update()
         # timer
-        if not self.done and p.goal is None and not p.dead and self.frame % 24 == 0:
-            self.time -= 1
-            if self.time == 100:
-                audio.sfx("hurry")
-            if self.time <= 0:
-                self.kill_player()
         p.update(self, inp)
         if self.done == "dead":
             self.done_t += 1
@@ -1161,15 +1155,9 @@ class LevelPlay:
             self.done_t = 0
         if self.done == "goal":
             self.done_t += 1
-            if self.done_t > 60 and self.time > 0:
-                n = min(self.time, 4)
-                self.time -= n
-                self.s.score += 50 * n
-                if self.done_t % 4 == 0:
-                    audio.sfx("tick", 0.4)
             if self.done_t == 60:
                 audio.sfx("clear")
-            if self.time <= 0 and self.done_t > 230:
+            if self.done_t > 230:
                 return "clear"
         # boss room lock
         if self.boss_room and not self.boss_locked and p.x > self.boss_room[0] + TILE * 2:
@@ -1486,8 +1474,6 @@ class LevelPlay:
         ui.text(s, "x%02d" % ss.gems, 84, 3, 13, (180, 240, 255))
         ui.text(s, "%07d" % ss.score, 150, 3, 13, (255, 255, 255))
         ui.text(s, "WORLD %d-%d" % (self.world + 1, self.num + 1), 236, 3, 13, (255, 255, 255))
-        col = (255, 255, 255) if self.time > 100 else (255, 100, 100)
-        ui.text(s, "TIME %d" % max(0, self.time), W - 6, 3, 13, col, "right")
 
     def draw_pause(self, s):
         ov = pygame.Surface((W, H), pygame.SRCALPHA)

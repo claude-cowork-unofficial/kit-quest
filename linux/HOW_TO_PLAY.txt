@@ -21,6 +21,7 @@ Jump ............ Z, Space or Up arrow (hold longer = jump higher)
 Run / throw fire  Hold X
 Crouch .......... Down arrow (when big)
 Pause ........... Enter or Esc
+There is no timer: take as long as you like.
 Menus ........... Arrows to choose, Z or Enter to select, X or Esc to go back
 Fullscreen ...... F11
 Sound on/off .... M  (the game always starts muted)

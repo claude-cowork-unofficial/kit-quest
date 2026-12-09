@@ -278,12 +278,6 @@ namespace KitQuest
             var keys = new List<long>(lv.bump.Keys);
             foreach (var k in keys) { lv.bump[k]--; if (lv.bump[k] <= 0) lv.bump.Remove(k); }
             foreach (var pl in platforms) pl.Update();
-            if (done == null && !p.hasGoal && !p.dead && frame % 24 == 0)
-            {
-                time--;
-                if (time == 100) Audio.Sfx("hurry");
-                if (time <= 0) KillPlayer();
-            }
             p.Update(this, inp);
             if (done == "dead")
             {
@@ -329,14 +323,8 @@ namespace KitQuest
             if (done == "goal")
             {
                 doneT++;
-                if (doneT > 60 && time > 0)
-                {
-                    int n = Math.Min(time, 4);
-                    time -= n; s.score += 50 * n;
-                    if (doneT % 4 == 0) Audio.Sfx("tick", 0.4);
-                }
                 if (doneT == 60) Audio.Sfx("clear");
-                if (time <= 0 && doneT > 230) return "clear";
+                if (doneT > 230) return "clear";
             }
             if (hasRoom && !bossLocked && p.x > room0 + K.TILE * 2)
             {
@@ -647,7 +635,6 @@ namespace KitQuest
             c.Text("x" + s.gems.ToString("00"), 84, 3, 13, Col.Rgb(180, 240, 255));
             c.Text(s.score.ToString("0000000"), 150, 3, 13, Col.White);
             c.Text("WORLD " + (world + 1) + "-" + (num + 1), 236, 3, 13, Col.White);
-            c.Text("TIME " + Math.Max(0, time), K.W - 6, 3, 13, time > 100 ? Col.White : Col.Rgb(255, 100, 100), "right");
         }
 
         void DrawPause(Canvas c)
