@@ -5,7 +5,10 @@ const KQ = (function () {
   const W = 384, H = 216, TILE = 16, ROWS = 15;
   let LD = null; // level data (set by init)
   // invincible edition: nothing can hurt Woof and there is an invisible floor under every pit
-  const INV = typeof KQ_INVINCIBLE !== "undefined" && KQ_INVINCIBLE === true;
+  let INV = typeof KQ_INVINCIBLE !== "undefined" && KQ_INVINCIBLE === true;
+  // builds that offer both modes (the Android app) pick one on the title screen and remember it
+  const MODE_SELECT = typeof KQ_MODE_SELECT !== "undefined" && KQ_MODE_SELECT === true;
+  if (MODE_SELECT) { try { INV = localStorage.getItem("woofquest-mode") === "invincible"; } catch (e) {} }
   const FD = (a) => Math.floor(a / TILE);
   const idiv = (a, b) => Math.trunc(a / b);
   const copySign = (m, s) => (s < 0 || (s === 0 && 1 / s < 0)) ? -Math.abs(m) : Math.abs(m);
@@ -1049,7 +1052,7 @@ const KQ = (function () {
       if (this.boss && this.bossLocked && this.boss.alive && !this.boss.dying) this.drawBossBar(c);
       this.drawHud(c);
       if (this.world === 0 && this.num === 0 && this.frame < 420 && !this.paused)
-        c.text("ARROWS: MOVE    Z: JUMP    HOLD X: RUN (JUMP FARTHER)", W / 2, 24, 12, rgb(255, 255, 160), "center");
+        c.text(KQ.touch ? "PAD: MOVE    A: JUMP    HOLD B: RUN (JUMP FARTHER)" : "ARROWS: MOVE    Z: JUMP    HOLD X: RUN (JUMP FARTHER)", W / 2, 24, 12, rgb(255, 255, 160), "center");
       if (this.paused) this.drawPause(c);
       if (this.done === "goal" && this.doneT > 60) c.bigText(this.castle ? "CASTLE CLEAR!" : "COURSE CLEAR!", W / 2, 80, 32, rgb(255, 230, 80));
     }
@@ -1206,9 +1209,19 @@ const KQ = (function () {
     constructor(app) { super(app); Audio.playMusic("title"); }
     options() {
       const [w, n] = this.app.furthest();
-      return [this.app.save.unlocked > 1 ? "CONTINUE  (WORLD " + w + "-" + n + ")" : "START GAME", "LEVEL SELECT", "HOW TO PLAY", "SETTINGS"];
+      const o = [this.app.save.unlocked > 1 ? "CONTINUE  (WORLD " + w + "-" + n + ")" : "START GAME", "LEVEL SELECT", "HOW TO PLAY", "SETTINGS"];
+      if (MODE_SELECT) o.push("MODE:  < " + (INV ? "INVINCIBLE" : "NORMAL") + " >");
+      return o;
+    }
+    change(i, d) { if (i === 4) this.toggleMode(); }
+    toggleMode() {
+      INV = !INV;
+      try { localStorage.setItem("woofquest-mode", INV ? "invincible" : "normal"); } catch (e) {}
+      this.app.save = SaveData.load();   // each mode keeps its own progress
+      Audio.sfx("move");
     }
     choose(i) {
+      if (i === 4) { this.toggleMode(); return; }
       Audio.sfx("select");
       const a = this.app;
       if (i === 0) { const [w, n] = a.furthest(); a.newSession(); a.goto(new LevelIntro(a, w - 1, n - 1)); }
@@ -1223,7 +1236,7 @@ const KQ = (function () {
       c.blit(Assets.kit("big", WALKF[idiv(this.t, 8) % 4], false).scaled(2), 40, H - 32 - 48);
       c.blit(Assets.get("walker_0_" + (idiv(this.t, 10) % 2)).scaled(2), W - 72, H - 32 - 32);
       this.drawMenu(c, 90);
-      c.text("ARROWS: CHOOSE    Z / ENTER: OK    M: SOUND " + (this.app.muted ? "ON" : "OFF"), W / 2, H - 12, 11, WHITE, "center");
+      if (!KQ.touch) c.text("ARROWS: CHOOSE    Z / ENTER: OK    M: SOUND " + (this.app.muted ? "ON" : "OFF"), W / 2, H - 12, 11, WHITE, "center");
     }
   }
 
@@ -1260,7 +1273,7 @@ const KQ = (function () {
           } else { c.rect(x + 11, y + 12, 12, 10, rgb(60, 60, 76)); c.rectOutline(x + 13, y + 6, 8, 8, rgb(60, 60, 76), 2); }
         }
       }
-      c.text("ARROWS: PICK    Z: PLAY    X: BACK", W / 2, H - 12, 11, WHITE, "center");
+      c.text(KQ.touch ? "PAD: PICK    A: PLAY    B: BACK" : "ARROWS: PICK    Z: PLAY    X: BACK", W / 2, H - 12, 11, WHITE, "center");
     }
   }
 
@@ -1304,7 +1317,7 @@ const KQ = (function () {
       c.bigText("GAME OVER", W / 2, 80, 48, rgb(230, 70, 70));
       c.text("SCORE " + this.app.session.score, W / 2, 116, 14, WHITE, "center");
       c.text("Your unlocked levels are saved.", W / 2, 140, 12, rgb(200, 200, 220), "center");
-      if (this.t > 60) c.text("PRESS Z", W / 2, 170, 13, rgb(255, 230, 120), "center");
+      if (this.t > 60) c.text(KQ.touch ? "PRESS A" : "PRESS Z", W / 2, 170, 13, rgb(255, 230, 120), "center");
     }
   }
 
@@ -1318,7 +1331,7 @@ const KQ = (function () {
         .forEach((l, i) => c.text(l, W / 2, 70 + i * 16, 13, WHITE, "center"));
       const up = idiv(this.t, 20) % 2 === 1;
       c.blit(Assets.kit("big", up ? "jump" : "stand", false).scaled(2), W / 2 - 16, H - 32 - 48 - (up ? 8 : 0));
-      if (this.t > 120) c.text("PRESS Z", W / 2, 150, 13, rgb(255, 230, 120), "center");
+      if (this.t > 120) c.text(KQ.touch ? "PRESS A" : "PRESS Z", W / 2, 150, 13, rgb(255, 230, 120), "center");
     }
   }
 
@@ -1328,21 +1341,23 @@ const KQ = (function () {
       this.app.scenicBg(c, this.t, 2);
       c.rectAlpha(20, 12, W - 40, H - 30, rgb(20, 14, 30), 210);
       c.bigText("HOW TO PLAY", W / 2, 26, 28, rgb(255, 196, 70));
-      [["MOVE", "LEFT / RIGHT ARROWS"], ["JUMP", "Z  or  SPACE  or  UP  (hold = higher)"], ["RUN / THROW FIRE", "HOLD X"],
-       ["CROUCH", "DOWN (when big)"], ["PAUSE", "ENTER or ESC"], ["SOUND ON/OFF", "M"]].forEach(([a, b], i) => {
+      (KQ.touch ? [["MOVE", "LEFT / RIGHT ON THE PAD"], ["JUMP", "A  (hold = higher)"], ["RUN / THROW FIRE", "HOLD B"],
+       ["CROUCH", "DOWN ON THE PAD (when big)"], ["PAUSE", "PAUSE BUTTON or PHONE BACK"], ["SOUND ON/OFF", "SOUND BUTTON"]]
+      : [["MOVE", "LEFT / RIGHT ARROWS"], ["JUMP", "Z  or  SPACE  or  UP  (hold = higher)"], ["RUN / THROW FIRE", "HOLD X"],
+       ["CROUCH", "DOWN (when big)"], ["PAUSE", "ENTER or ESC"], ["SOUND ON/OFF", "M"]]).forEach(([a, b], i) => {
         c.text(a, 40, 46 + i * 15, 13, rgb(255, 220, 150)); c.text(b, 170, 46 + i * 15, 13, WHITE);
       });
       const kinds = ["berry", "flower", "star", "leaf"], tips = ["Berry: grow big", "Fire flower: throw fire", "Star: invincible", "Green leaf: extra life"];
       for (let i = 0; i < 4; i++) { const x = 40 + (i % 2) * 170, y = 134 + idiv(i, 2) * 20; c.blit(Assets.item(kinds[i]), x, y); c.text(tips[i], x + 20, y + 2, 12, WHITE); }
       c.text("Jump on enemies. Hit gold blocks from below. Reach the flag!", W / 2, 176, 12, rgb(200, 230, 255), "center");
-      c.text("PRESS Z TO GO BACK", W / 2, H - 14, 11, rgb(255, 230, 120), "center");
+      c.text(KQ.touch ? "PRESS A TO GO BACK" : "PRESS Z TO GO BACK", W / 2, H - 14, 11, rgb(255, 230, 120), "center");
     }
   }
 
   class Settings extends Menu {
     options() {
       const sv = this.app.save;
-      return ["SOUND ON/OFF (M KEY):  " + (this.app.muted ? "OFF" : "ON"), "MUSIC  < " + sv.music + " >", "SOUND  < " + sv.sfx + " >", "FULLSCREEN (F11)", "ERASE SAVE", "BACK"];
+      return [(KQ.touch ? "SOUND ON/OFF:  " : "SOUND ON/OFF (M KEY):  ") + (this.app.muted ? "OFF" : "ON"), "MUSIC  < " + sv.music + " >", "SOUND  < " + sv.sfx + " >", (KQ.touch ? "FULLSCREEN" : "FULLSCREEN (F11)"), "ERASE SAVE", "BACK"];
     }
     change(i, d) {
       const sv = this.app.save;
@@ -1364,7 +1379,7 @@ const KQ = (function () {
       this.app.scenicBg(c, this.t, 1);
       c.bigText("SETTINGS", W / 2, 40, 34, rgb(255, 196, 70));
       this.drawMenu(c, 80);
-      c.text("UP/DOWN: CHOOSE   LEFT/RIGHT: CHANGE   X: BACK", W / 2, H - 12, 11, WHITE, "center");
+      c.text(KQ.touch ? "UP/DOWN: CHOOSE   LEFT/RIGHT: CHANGE   B: BACK" : "UP/DOWN: CHOOSE   LEFT/RIGHT: CHANGE   X: BACK", W / 2, H - 12, 11, WHITE, "center");
     }
   }
 
@@ -1375,6 +1390,7 @@ const KQ = (function () {
     for (const f in LD.fontW) { let x = 0; LD.fontX[f] = LD.fontW[f].map((w) => { const o = x; x += w; return o; }); }
   }
 
-  return { W, H, S, init, Assets, Audio, Canvas, Sprite, GameApp, LevelPlay, Session, rgb };
+  const KQ = { touch: false, W, H, S, init, Assets, Audio, Canvas, Sprite, GameApp, LevelPlay, Session, rgb, get invincible() { return INV; } };
+  return KQ;
 })();
 if (typeof module !== "undefined") module.exports = KQ;

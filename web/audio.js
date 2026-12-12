@@ -148,6 +148,8 @@ const KQAudio = (function () {
 
   return {
     ensure,
+    suspend() { if (ctx && ctx.state === "running") ctx.suspend(); },
+    resume() { if (ctx && ctx.state === "suspended") ctx.resume(); },
     setVolumes(m, s) { musicVol = m / 10; sfxVol = s / 10; if ((m > 0 || s > 0)) ensure(); applyVol(); },
     sfx(name) {
       if (!ctx || sfxVol <= 0 || !sfx[name]) return;

@@ -10,6 +10,9 @@ Open the **Releases** page (right side of this repository) and pick **Woof Quest
 
 - **Windows:** download `WoofQuest.exe` and double-click it. If Windows says
   "Windows protected your PC", click **More info**, then **Run anyway**.
+- **Android phone or tablet:** install `WoofQuest.apk` (you may need to allow "Install unknown apps"
+  for your browser or file manager). It has on-screen touch buttons, works with a game controller,
+  and lets you pick Normal or Invincible mode on the title screen.
 - **Linux, Mac or any computer:** download `WoofQuest.html` and open it in a web browser.
   Everything (art, levels, music) is inside that one file.
 
@@ -33,6 +36,7 @@ Every change pushed to `main` rebuilds both automatically (see the Actions tab).
 | --- | --- |
 | `windows/` | The Windows game in C# (.NET Framework 4.8). `src/` holds the code, `assets/` the art. |
 | `web/` | The browser version: `game.js` and `audio.js`, built into one `WoofQuest.html` by `build.py`. |
+| `android/` | The Android app: a full-screen wrapper around the browser version. `build.sh` builds `WoofQuest.apk` without Gradle. |
 | `linux/` | The original Python + Pygame version. Its `kq/levels.py` is where levels are designed, and `kq/sprites.py` holds the enemy and item pixel designs. |
 | `tools/hd_art.py`, `tools/hd_dog.py` | Draw the 2x-detail tiles, backgrounds, fonts and the dog, and upscale the other sprites. |
 | `tools/export_assets.py` | Writes the art and levels into `windows/` (used by the Windows and browser versions). |

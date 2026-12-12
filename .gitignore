@@ -1,5 +1,6 @@
 *.spec
 __pycache__/
+android/build/
 bin/
 build/
 dist/

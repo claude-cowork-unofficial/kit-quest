@@ -9,11 +9,39 @@
   html, body { margin: 0; height: 100%; background: #0e0a16; overflow: hidden; }
   body { display: flex; align-items: center; justify-content: center; }
   canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; outline: none; }
+  body.touch { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  body.touch #help { display: none; }
+  #touch { display: none; position: fixed; inset: 0; pointer-events: none; }
+  body.touch #touch { display: block; }
+  .tb { position: fixed; pointer-events: auto; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        font: bold 4.4vh sans-serif; color: rgba(255,255,255,.85); background: rgba(20,14,30,.38); border: .45vh solid rgba(255,255,255,.45); box-sizing: border-box; }
+  .tb.on { background: rgba(255,220,120,.45); }
+  #pad { left: calc(3vh + env(safe-area-inset-left)); bottom: 3vh; width: 40vh; height: 40vh; }
+  #pad::before, #pad::after { content: ""; position: absolute; background: rgba(255,255,255,.28); border-radius: 1vh; }
+  #pad::before { width: 30%; height: 84%; left: 35%; top: 8%; }
+  #pad::after { width: 84%; height: 30%; left: 8%; top: 35%; }
+  #pad i { position: absolute; width: 0; height: 0; border: 2.4vh solid transparent; }
+  #pad .u { left: calc(50% - 2.4vh); top: 9%; border-bottom-color: rgba(255,255,255,.8); border-top: 0; }
+  #pad .d { left: calc(50% - 2.4vh); bottom: 9%; border-top-color: rgba(255,255,255,.8); border-bottom: 0; }
+  #pad .l { top: calc(50% - 2.4vh); left: 9%; border-right-color: rgba(255,255,255,.8); border-left: 0; }
+  #pad .r { top: calc(50% - 2.4vh); right: 9%; border-left-color: rgba(255,255,255,.8); border-right: 0; }
+  #ba { right: calc(4vh + env(safe-area-inset-right)); bottom: 13vh; width: 19vh; height: 19vh; }
+  #bb { right: calc(25vh + env(safe-area-inset-right)); bottom: 4vh; width: 19vh; height: 19vh; }
+  #bp, #bs { top: 12vh; width: auto; height: 9vh; padding: 0 2.6vh; border-radius: 4.5vh; font-size: 3.2vh; }
+  #bp { right: calc(3vh + env(safe-area-inset-right)); }
+  #bs { right: calc(22vh + env(safe-area-inset-right)); }
   #help { position: fixed; bottom: 6px; left: 0; right: 0; text-align: center; color: #8a7fa0; font: 12px monospace; pointer-events: none; }
 </style>
 </head>
 <body>
 <canvas id="screen" width="768" height="432" tabindex="0"></canvas>
+<div id="touch">
+  <div class="tb" id="pad"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i></div>
+  <div class="tb" id="bb">B</div>
+  <div class="tb" id="ba">A</div>
+  <div class="tb" id="bs">SOUND OFF</div>
+  <div class="tb" id="bp">PAUSE</div>
+</div>
 <div id="help">Click the game first, then: arrows move - Z jump - X run - Enter pause - M sound - F11 fullscreen</div>
 <script>/*INV*/</script>
 <script>/*DATA*/</script>
@@ -50,7 +78,7 @@
   });
 
   function fit() {
-    const k = Math.max(1, Math.min(window.innerWidth / KQ.W, (window.innerHeight - 24) / KQ.H));
+    const k = Math.min(window.innerWidth / KQ.W, (window.innerHeight - (KQ.touch ? 0 : 24)) / KQ.H);
     cv.style.width = Math.floor(KQ.W * k) + "px"; cv.style.height = Math.floor(KQ.H * k) + "px";
   }
   window.addEventListener("resize", fit); fit();
@@ -78,12 +106,94 @@
       else document.documentElement.requestFullscreen();
     } catch (e) {}
   }
-  const any = (...ks) => ks.some((k) => down.has(k) || tapped.has(k));
+  // ---- touch controls: a direction pad, A (jump / OK), B (run / back), pause and sound
+  const touchKeys = new Set(), pointers = new Map();
+  function enableTouch() {
+    if (KQ.touch) return;
+    KQ.touch = true; document.body.classList.add("touch"); fit();
+  }
+  if (typeof KQ_TOUCH !== "undefined" && KQ_TOUCH) enableTouch();
+  window.addEventListener("touchstart", enableTouch, { passive: true });
+  const el = (id) => document.getElementById(id);
+  function hit(e, x, y, grow) {
+    const r = e.getBoundingClientRect(), g = r.width * grow;
+    return x >= r.left - g && x <= r.right + g && y >= r.top - g && y <= r.bottom + g;
+  }
+  function recompute() {
+    const before = new Set(touchKeys);
+    touchKeys.clear();
+    for (const [x, y] of pointers.values()) {
+      const pr = el("pad").getBoundingClientRect(), cx = pr.left + pr.width / 2, cy = pr.top + pr.height / 2;
+      const dx = x - cx, dy = y - cy, rr = pr.width / 2;
+      if (dx * dx + dy * dy < rr * rr * 2.2 && x < window.innerWidth / 2) {
+        if (Math.hypot(dx, dy) > rr * 0.18) {
+          const a = Math.atan2(dy, dx) * 180 / Math.PI;   // 0 = right, 90 = down
+          if (a > -67.5 && a < 67.5) touchKeys.add("TRight");
+          if (a > 112.5 || a < -112.5) touchKeys.add("TLeft");
+          if (a > 22.5 && a < 157.5) touchKeys.add("TDown");
+          if (a < -22.5 && a > -157.5) touchKeys.add("TUp");
+        }
+        continue;
+      }
+      if (hit(el("ba"), x, y, 0.18)) touchKeys.add("TA");
+      else if (hit(el("bb"), x, y, 0.18)) touchKeys.add("TB");
+    }
+    for (const k of touchKeys) if (!before.has(k)) tapped.add(k);
+    el("ba").classList.toggle("on", touchKeys.has("TA"));
+    el("bb").classList.toggle("on", touchKeys.has("TB"));
+  }
+  const tc = el("touch");
+  tc.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    if (e.target.id === "bp") { tapped.add("TP"); return; }
+    if (e.target.id === "bs") { if (app) { app.toggleMute(); if (!app.muted) KQAudio.ensure(); } return; }
+    pointers.set(e.pointerId, [e.clientX, e.clientY]); recompute();
+  });
+  window.addEventListener("pointermove", (e) => { if (pointers.has(e.pointerId)) { pointers.set(e.pointerId, [e.clientX, e.clientY]); recompute(); } });
+  const lift = (e) => { if (pointers.delete(e.pointerId)) recompute(); };
+  window.addEventListener("pointerup", lift); window.addEventListener("pointercancel", lift);
+  window.addEventListener("contextmenu", (e) => { if (KQ.touch) e.preventDefault(); });
+  // the Android app calls this for the phone's back button; it answers "exit" on the title screen
+  // the Android app calls this when it goes to the background or comes back
+  window.kqSuspend = function (on) {
+    if (on) {
+      KQAudio.suspend();
+      const pl = app && app.scene && app.scene.play;
+      if (pl && !pl.paused && pl.done === null) tapped.add("TP");
+    } else KQAudio.resume();
+  };
+  window.kqBack = function () {
+    if (app && app.scene && app.scene.constructor.name === "Title") return "exit";
+    tapped.add("Escape");
+    return "ok";
+  };
+
+  // ---- game controllers (standard layout: A jumps, B or X runs, Start pauses)
+  const padKeys = new Set();
+  function pollGamepads() {
+    padKeys.clear();
+    let list = [];
+    try { list = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) {}
+    for (const gp of list) {
+      if (!gp) continue;
+      const b = (i) => gp.buttons[i] && gp.buttons[i].pressed, ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+      if (b(14) || ax < -0.4) padKeys.add("TLeft");
+      if (b(15) || ax > 0.4) padKeys.add("TRight");
+      if (b(12) || ay < -0.5) padKeys.add("TUp");
+      if (b(13) || ay > 0.5) padKeys.add("TDown");
+      if (b(0)) padKeys.add("TA");
+      if (b(1) || b(2)) padKeys.add("TB");
+      if (b(9)) padKeys.add("TP");
+    }
+  }
+  const any = (...ks) => ks.some((k) => down.has(k) || tapped.has(k) || touchKeys.has(k) || padKeys.has(k));
   function poll() {
+    pollGamepads();
     const s = {
-      left: any("ArrowLeft", "KeyA"), right: any("ArrowRight", "KeyD"), up: any("ArrowUp", "KeyW"), down: any("ArrowDown", "KeyS"),
-      jump: any("KeyZ", "Space", "ArrowUp"), run: any("KeyX", "ShiftLeft", "ShiftRight"),
-      ok: any("KeyZ", "Enter", "NumpadEnter", "Space"), back: any("KeyX", "Escape", "Backspace"), pause: any("Enter", "NumpadEnter", "Escape", "KeyP"),
+      left: any("ArrowLeft", "KeyA", "TLeft"), right: any("ArrowRight", "KeyD", "TRight"), up: any("ArrowUp", "KeyW", "TUp"), down: any("ArrowDown", "KeyS", "TDown"),
+      jump: any("KeyZ", "Space", "ArrowUp", "TA"), run: any("KeyX", "ShiftLeft", "ShiftRight", "TB"),
+      ok: any("KeyZ", "Enter", "NumpadEnter", "Space", "TA"), back: any("KeyX", "Escape", "Backspace", "TB"),
+      pause: any("Enter", "NumpadEnter", "Escape", "KeyP", "TP"),
     };
     for (const k in s) { inp["p_" + k] = s[k] && !inp[k]; inp[k] = s[k]; }
     tapped.clear();
@@ -100,7 +210,10 @@
       acc += Math.min(250, now - last); last = now;
       let stepped = false;
       while (acc >= STEP) { poll(); app.scene.update(inp); acc -= STEP; stepped = true; }
-      if (stepped) { app.scene.draw(canvas); g2.putImageData(img, 0, 0); }
+      if (stepped) {
+        app.scene.draw(canvas); g2.putImageData(img, 0, 0);
+        if (KQ.touch) { const t = app.muted ? "SOUND OFF" : "SOUND ON"; if (el("bs").textContent !== t) el("bs").textContent = t; }
+      }
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);

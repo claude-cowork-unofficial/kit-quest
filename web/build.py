@@ -34,10 +34,15 @@ html = html.replace("/*DATA*/", data, 1)
 html = html.replace("/*GAME*/", open(os.path.join(WEB, "game.js")).read(), 1)
 html = html.replace("/*AUDIO*/", open(os.path.join(WEB, "audio.js")).read(), 1)
 for name, extra, title in (("WoofQuest.html", "", "Woof Quest"),
-                           ("invincible.html", "const KQ_INVINCIBLE = true;", "Woof Quest - Invincible")):
+                           ("invincible.html", "const KQ_INVINCIBLE = true;", "Woof Quest - Invincible"),
+                           (os.path.join("..", "android", "app", "assets", "index.html"),
+                            "const KQ_TOUCH = true; const KQ_MODE_SELECT = true;", "Woof Quest")):
     page = html.replace("<title>Woof Quest</title>", "<title>%s</title>" % title, 1)
-    if extra:
+    if "KQ_TOUCH" in extra:
+        page = page.replace('content="width=device-width, initial-scale=1"', 'content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"', 1)
+    if "KQ_INVINCIBLE" in extra:
         page = page.replace("Woof Quest is a side-scrolling", "Woof Quest Invincible is an easy-mode copy of a side-scrolling", 1).replace("castle bosses.", "castle bosses, but nothing can hurt Woof and he cannot fall into pits.", 1).replace("/*INV*/", extra, 1)
-    out = os.path.join(WEB, name)
+    out = os.path.normpath(os.path.join(WEB, name))
+    os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, "w").write(page)
     print("wrote", out, len(page) // 1024, "KB,", len(assets), "assets")
