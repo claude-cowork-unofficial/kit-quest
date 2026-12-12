@@ -99,6 +99,12 @@
   window.addEventListener("keyup", (e) => down.delete(e.code));
   window.addEventListener("blur", () => down.clear());
   cv.addEventListener("click", () => { cv.focus(); if (app && !app.muted) KQAudio.ensure(); });
+  // tapping a menu item on the screen chooses it
+  cv.addEventListener("pointerdown", (e) => {
+    if (!app || !app.scene.tap) return;
+    const r = cv.getBoundingClientRect();
+    app.scene.tap((e.clientX - r.left) / r.width * KQ.W, (e.clientY - r.top) / r.height * KQ.H);
+  });
 
   function toggleFs() {
     try {

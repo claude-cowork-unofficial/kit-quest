@@ -41,7 +41,9 @@ for name, extra, title in (("WoofQuest.html", "", "Woof Quest"),
     if "KQ_TOUCH" in extra:
         page = page.replace('content="width=device-width, initial-scale=1"', 'content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"', 1)
     if "KQ_INVINCIBLE" in extra:
-        page = page.replace("Woof Quest is a side-scrolling", "Woof Quest Invincible is an easy-mode copy of a side-scrolling", 1).replace("castle bosses.", "castle bosses, but nothing can hurt Woof and he cannot fall into pits.", 1).replace("/*INV*/", extra, 1)
+        page = page.replace("Woof Quest is a side-scrolling", "Woof Quest Invincible is an easy-mode copy of a side-scrolling", 1).replace("castle bosses.", "castle bosses, but nothing can hurt Woof and he cannot fall into pits.", 1)
+    page = page.replace("/*INV*/", extra, 1)
+    assert extra in page and "/*INV*/" not in page, name   # each page must carry its own settings
     out = os.path.normpath(os.path.join(WEB, name))
     os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, "w").write(page)
