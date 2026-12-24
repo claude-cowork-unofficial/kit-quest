@@ -45,3 +45,7 @@ Every change pushed to `main` rebuilds both automatically (see the Actions tab).
 
 To change a level: edit `linux/kq/levels.py`, run `python3 tools/export_assets.py`,
 then `python3 tools/playtest_bot.py 1-1` (for the level you changed) to make a new recording.
+
+## License
+
+Free for personal use. You may install and run it, but not copy, change, share or sell it. See [LICENSE](LICENSE).
